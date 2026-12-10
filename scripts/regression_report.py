@@ -85,6 +85,7 @@ MODULE_BY_FILE = {
     "tests/test_facade_failure_envelopes.py": "7.3",
     "tests/test_gateway_bridge.py": "3.1",
     "tests/test_learn_read.py": "3.1",
+    "tests/test_life.py": "3.2",
     "tests/test_library.py": "4.3",
     "tests/test_library_actions.py": "5.1",
     "tests/test_library_contracts.py": "4.3",

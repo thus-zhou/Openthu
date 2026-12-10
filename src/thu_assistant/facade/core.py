@@ -279,6 +279,9 @@ class BusinessFacade:
             # Registry-only services still expose their operations with the
             # public capability block, so a client never sees an empty shell.
             schemas = {}
+            if service_id == 'life':
+                from ..life import operation_schemas as life_schemas
+                schemas = life_schemas()
             if service_id == 'academics':
                 from ..academics import operation_schemas
                 schemas = {name: {key: value for key, value in schema.items()
@@ -322,10 +325,16 @@ class BusinessFacade:
                              and entry.operation == 'page')
         if not entry.executable:
             raise gap('FACADE_CAPABILITY_UNAVAILABLE', entry)
+        if service_id == 'life':
+            if cursor is not None:
+                raise CampusError('CURSOR_QUERY_MISMATCH')
+            from .. import life
+            return self._stamp(life.query(self.owner, operation, parameters),
+                               service_id, operation, 'READ', entry)
         if service_id == 'academics':
             # Facade-only service: no catalog entry, so no QueryEngine branch.
             if cursor is not None:
-                raise CampusError('INVALID_CURSOR')
+                raise CampusError('CURSOR_QUERY_MISMATCH')
             result = self._academics_query(operation, parameters)
             return self._stamp(result, service_id, operation, 'READ', entry)
         result = self.owner.queries.query(service_id=service_id, operation=operation,

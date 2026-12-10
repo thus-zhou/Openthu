@@ -343,6 +343,16 @@ def _module_entries(providers: Providers, env) -> tuple[list[Registration], list
                 evidence='NO_PROVIDER', executable=False, prepare_allowed=False,
                 note='4.1 能力报告不可用；未选择能力时不会读取，也不产生空成功。',
             ))
+    # Campus-life reads (news, electricity, network, card, cloud drive): a
+    # facade-only service, read-only; recharge/payment/loss report never route here.
+    from .. import life
+    for operation, spec in life.OPERATIONS.items():
+        entries.append(Registration(
+            service_id=life.SERVICE, operation=operation, kind='READ', owner='3.2',
+            adapter_version=life.VERSION, state='AVAILABLE', reason='VERIFIED_ADAPTER',
+            entry='query_service', evidence='VERIFIED_ADAPTER', executable=True,
+            prepare_allowed=False, note=spec['title'] + '；只读。',
+        ))
     # 3.3/4.5 media: registration and model transport are host APIs.  6.1 exposes
     # no public entry for preparation, so it is not advertised as executable;
     # the model image transport is blocked because the protocol registry is empty.

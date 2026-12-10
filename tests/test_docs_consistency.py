@@ -197,6 +197,10 @@ def test_supported_operations_reach_an_implementation():
         if entry.state == "AVAILABLE" and entry.kind == "READ":
             if entry.service_id == "local":
                 assert entry.operation in local_ops.operations(), key
+            elif entry.service_id == "life":
+                from thu_assistant import life
+
+                assert entry.operation in life.OPERATIONS, key
             elif entry.service_id == "academics":
                 # Facade-only service: the facade calls academics.production_query.
                 from thu_assistant.academics import CAPABILITIES, production_query

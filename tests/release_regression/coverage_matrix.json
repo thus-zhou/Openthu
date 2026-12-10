@@ -135,7 +135,8 @@
       "state": "covered",
       "test_files": [
         "tests/test_queries.py",
-        "tests/test_query_contracts.py"
+        "tests/test_query_contracts.py",
+        "tests/test_life.py"
       ],
       "features": [
         {
@@ -643,6 +644,7 @@
     "tests/test_facade_audit.py",
     "tests/test_gateway_bridge.py",
     "tests/test_learn_read.py",
+    "tests/test_life.py",
     "tests/test_library.py",
     "tests/test_library_actions.py",
     "tests/test_library_contracts.py",

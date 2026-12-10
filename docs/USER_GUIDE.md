@@ -108,6 +108,22 @@ openthu query --service learn --operation courses
 
 这条错误说明本机没有可用的加密存储，不是“没有课程”。先配置密钥或换到有认证的 Windows 环境。
 
+### 2.3.0 课表、考试、成绩与校园生活
+
+```
+openthu query --service academics --operation timetable
+openthu query --service academics --operation exams
+openthu query --service academics --operation grades --parameters '{"semester":"ALL","user_requested_grades":true}'
+openthu query --service life --operation electricity
+openthu query --service life --operation card_balance
+openthu query --service life --operation card_transactions --parameters '{"start":"2026-12-01","end":"2026-12-10"}'
+openthu query --service life --operation news --parameters '{"column":"academic","limit":10}'
+openthu query --service life --operation network
+openthu query --service life --operation cloud_libraries
+```
+
+课表与考试只覆盖本学期；考试只含教务处安排的考试，结果为 `PARTIAL`，时间精确到上午/下午/晚上。成绩是敏感信息，只有显式传 `user_requested_grades=true` 才读取。`life` 全部只读：电费、网费、校园卡充值与挂失请到对应官方页面自己办理。清华邮箱使用独立的邮箱密码登录，不在自动读取范围内。
+
 ### 2.3.1 读取页面：教务、宿舍与 info 门户
 
 没有登记操作的内容可以用 `openthu read`（MCP 为 `read_page`）读取页面或 JSON。以下几类站点各有自己的会话，读取时由网关自动处理：

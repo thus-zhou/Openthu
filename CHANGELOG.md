@@ -6,6 +6,9 @@
 
 ### 用户可见变化
 
+- 新增学业结构化查询 `query_service(academics, timetable|exams|grades)`：读取教务处一级课表、考试安排（按本人课表筛选，只含教务处安排的考试）与全部成绩；成绩必须带 `user_requested_grades=true`，`semester` 可为 `ALL`。网络学堂学期列表带官方起止日期。
+- 新增只读服务 `life`：校内新闻（`news`）、宿舍电费（`electricity`）、校园网在线设备与流量（`network`）、校园卡余额与流水（`card_balance`、`card_transactions`）、清华云盘资料库与目录（`cloud_libraries`、`cloud_files`）。校园卡只开放三个只读接口，充值、挂失、改限额、改密码没有入口。
+- 网络学堂 CSRF 令牌过期而会话仍有效时，自动从首页换新令牌重试，不再每次报 403；登录后与页内跳转到 HTTP 站点时改走 WebVPN 隧道。
 - 页面读取可达只支持 HTTP 的教务系统（成绩、课表、考试）与学生社区（宿舍电费）：经 WebVPN `/http/` 隧道读取，不再报 `NON_TSINGHUA_HTTPS_URL`；会话失效时自动经门户漫游或统一认证应用表单登录一次后重读。修正门户漫游后再次进入无票据登录地址导致 `sso_fail.jsp` 的问题。
 - info 门户 `/b/` 数据接口（如校内新闻）改走 WebVPN 门户会话并自动附加会话 `_csrf`，不再返回 403。WebVPN `/http/` 隧道地址同样校验目标主机属于清华。
 - 新增统一业务门面与命令行子命令：`openthu describe`、`health`、`query`、`agenda`、`dashboard`。旧的 `services`、`discover`、`login`、`read`、`courses`、`model` 调用和参数继续可用。

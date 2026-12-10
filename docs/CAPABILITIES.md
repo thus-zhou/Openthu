@@ -92,6 +92,18 @@ v0.2.0 候选（未发布）｜编制：7.3｜事实来源：`business-facade-v1
 | `academics.grades` | READ | 4.1 | AVAILABLE | VERIFIED_ADAPTER | 教务处全部成绩；敏感：必须传 `user_requested_grades=true`，`semester` 可为 `ALL`；未出成绩不记为零。 |
 | `academics.timetable` | READ | 4.1 | AVAILABLE | VERIFIED_ADAPTER | 教务处一级课表；仅本学期；节次时间来自清华作息表；无法识别的周次文本不展开。 |
 
+## 2.1 校园生活只读（`life`）
+
+| 登记 | 类别 | 归属 | 状态 | 登记证据 | 实现与限制 |
+|---|---|---|---|---|---|
+| `life.card_balance` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 校园卡余额、状态与限额（card.tsinghua 只读接口）；不充值、不挂失、不改限额。 |
+| `life.card_transactions` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 校园卡交易记录，默认最近 30 天、最多 500 条（按时间倒序）。 |
+| `life.cloud_files` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 清华云盘：资料库内目录列表；不下载、不上传、不删除。 |
+| `life.cloud_libraries` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 清华云盘：我的资料库列表；不读取或保存 API 令牌。 |
+| `life.electricity` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 宿舍剩余电量与抄表时间（学生社区，经 WebVPN）；不充值。 |
+| `life.network` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 校园网在线设备与本月流量/余额（usereg 自服务首页）；不下线设备、不缴费。 |
+| `life.news` | READ | 3.2 | AVAILABLE | VERIFIED_ADAPTER | 校内新闻与通知（info 门户 JSON）；只是请求的一页窗口。 |
+
 ## 3. 本地派生与模型
 
 | 登记 | 类别 | 归属 | 状态 | 登记证据 | 实现与限制 |

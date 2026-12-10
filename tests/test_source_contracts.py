@@ -48,9 +48,12 @@ def test_blocked_source_conclusions_are_recorded() -> None:
         (ROOT / "contracts" / "v0.2" / "sources" / "adapter-readiness.json").read_text(encoding="utf-8")
     )
     by_module = {row["module"]: row for row in readiness["modules"]}
-    for module in ("4.1", "4.5", "5.1", "5.3"):
+    for module in ("4.5", "5.1", "5.3"):
         assert by_module[module]["start_conclusion"] == "BLOCKED_SOURCE_EVIDENCE"
         assert by_module[module]["blocked_scope"]
+    # 4.1 has live registrar evidence; its limits stay recorded.
+    assert by_module["4.1"]["start_conclusion"] == "CONTRACT_READY_WITH_LIMITS"
+    assert by_module["4.1"]["blocked_scope"]
 
 
 def test_required_synthetic_fixtures_exist_and_are_clean() -> None:
