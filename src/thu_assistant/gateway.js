@@ -247,11 +247,11 @@ async function ensureInfo(client,account) {
 // session and require its _csrf token (OneTHU info-lib does the same).  The
 // token is attached here, never by the caller, and safeUrl/redact strip it.
 async function infoPortalUrl(client,account,input,authenticate) {
-  let u;try{u=new URL(input);}catch{return input;}
-  const prefix=new URL(auth.INFO_PREFIX);
+  if(!authenticate||typeof auth.INFO_PREFIX!=='string')return input;
+  let u,prefix;try{u=new URL(input);prefix=new URL(auth.INFO_PREFIX);}catch{return input;}
   const viaPrefix=u.host===prefix.host&&u.pathname.startsWith(prefix.pathname+'/b/');
   const direct=u.hostname==='info.tsinghua.edu.cn'&&u.pathname.startsWith('/b/');
-  if(!authenticate||!(viaPrefix||direct))return input;
+  if(!(viaPrefix||direct))return input;
   await ensureInfo(client,account);
   if(!client.portalCsrf)client.portalCsrf=await withAuthentication(()=>client.readPortalCsrf());
   if(!client.portalCsrf)throw fail('PORTAL_CSRF_UNAVAILABLE');
