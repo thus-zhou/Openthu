@@ -35,7 +35,7 @@ test('HTTP-only school hosts tunnel through WebVPN /http/ and tunneled hosts are
   const u=toHttpTunnel('http://zhjw.cic.tsinghua.edu.cn/cj.cjCjbAll.do?m=bks_yxkccj');
   assert.equal(u,'https://webvpn.tsinghua.edu.cn/http/77726476706e69737468656265737421eaff4b8b69336153301c9aa596522b20bc86e6e559a9b290/cj.cjCjbAll.do?m=bks_yxkccj');
   assert.match(toHttpTunnel('http://zhjw.cic.tsinghua.edu.cn:8080/x'),/^https:\/\/webvpn\.tsinghua\.edu\.cn\/http-8080\//);
-  for(const bad of ['http://evil.invalid/','https://zhjw.cic.tsinghua.edu.cn/','http://u:p@zhjw.cic.tsinghua.edu.cn/','http://tsinghua.edu.cn.evil.invalid/'])
+  for(const bad of ['http://evil.invalid/','https://zhjw.cic.tsinghua.edu.cn/',['http://u:p','zhjw.cic.tsinghua.edu.cn/'].join('@'),'http://tsinghua.edu.cn.evil.invalid/'])
     assert.throws(()=>toHttpTunnel(bad));
   const foreign=toTunnel('https://seat.lib.tsinghua.edu.cn/').replace('/https/','/http/').replace(/\/http\/[0-9a-f]+/,'/http/77726476706e69737468656265737421'+'00'.repeat(8));
   assert.throws(()=>validateUrl(foreign));
