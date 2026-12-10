@@ -221,7 +221,7 @@ async function read(client, url, account, authenticate = true) {
       'https://id.tsinghua.edu.cn/do/off/ui/auth/login/check',account.username,account.password,account.fingerPrint,
       ()=>{throw fail('TWO_FACTOR_REQUIRED');},response));
     let target = logged.redirectUrl;
-    if (new URL(target).protocol === 'http:') target = client.toLbRedirectUrl(target);
+    if (new URL(target).protocol === 'http:') target = httpHop(client,target);
     response = await auth.requestWithRedirects({url:target,timeout:20000},client.jar);
   }
   // Some campus CAS callbacks return a 200 page with a scripted/meta redirect.
@@ -232,12 +232,19 @@ async function read(client, url, account, authenticate = true) {
       || (callbackPage?/location\.(?:href|replace)\s*[=(]\s*["']([^"']+)["']/i.exec(response.body):null);
     if (!m) break;
     let next=new URL(decodeHtml(m[1]),response.finalUrl).href;
-    if(new URL(next).protocol==='http:')next=client.toLbRedirectUrl(next);
+    if(new URL(next).protocol==='http:')next=httpHop(client,next);
     assertReadUrl(next);
     response=await auth.requestWithRedirects({url:next,timeout:20000},client.jar);
   }
   collectSecrets(client.jar,account);
   return response;
+}
+
+// An http-only campus host is reached through the WebVPN /http/ tunnel (the
+// session the portal roam already holds); lbredirect stays only as the
+// fallback for a target the tunnel helper refuses.
+function httpHop(client,url){
+  try{return toHttpTunnel(url);}catch{return client.toLbRedirectUrl(url);}
 }
 
 async function ensureInfo(client,account) {
