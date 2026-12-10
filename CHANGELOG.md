@@ -6,6 +6,8 @@
 
 ### 用户可见变化
 
+- 页面读取可达只支持 HTTP 的教务系统（成绩、课表、考试）与学生社区（宿舍电费）：经 WebVPN `/http/` 隧道读取，不再报 `NON_TSINGHUA_HTTPS_URL`；会话失效时自动经门户漫游或统一认证应用表单登录一次后重读。修正门户漫游后再次进入无票据登录地址导致 `sso_fail.jsp` 的问题。
+- info 门户 `/b/` 数据接口（如校内新闻）改走 WebVPN 门户会话并自动附加会话 `_csrf`，不再返回 403。WebVPN `/http/` 隧道地址同样校验目标主机属于清华。
 - 新增统一业务门面与命令行子命令：`openthu describe`、`health`、`query`、`agenda`、`dashboard`。旧的 `services`、`discover`、`login`、`read`、`courses`、`model` 调用和参数继续可用。
 - 只读查询按登记操作执行：`query --service <id> --operation <op>` 支持参数文件、游标和分页；每次结果都带来源、检查时间、完整性和证据级别。
 - 本地只读看板：只绑定回环地址，只提供 `/api/v1/health`、`/services`、`/services/{service_id}`、`/query`、`/todos`、`/calendar`、`/resources`；`dashboard --check` 可先验证启动，再常驻。

@@ -11,7 +11,7 @@ function validateUrl(input) {
   if (u.protocol !== 'https:' || u.port && u.port !== '443' || u.username || u.password
     || !(u.hostname === 'tsinghua.edu.cn' || u.hostname.endsWith('.tsinghua.edu.cn')))
     throw fail('NON_TSINGHUA_HTTPS_URL');
-  if (u.hostname === 'webvpn.tsinghua.edu.cn' && /^\/https\//.test(u.pathname)) {
+  if (u.hostname === 'webvpn.tsinghua.edu.cn' && /^\/https?(?:-\d{1,5})?\//.test(u.pathname)) {
     const segment = u.pathname.split('/')[2];
     if (!/^[a-f0-9]+$/i.test(segment) || !segment.startsWith(KEY.toString('hex')) || segment.length % 2)
       throw fail('INVALID_WEBVPN_TARGET');
@@ -42,6 +42,20 @@ function toTunnel(input) {
   const c = crypto.createCipheriv('aes-128-cfb', KEY, KEY);
   const hash = KEY.toString('hex') + c.update(u.hostname).toString('hex');
   return 'https://webvpn.tsinghua.edu.cn/https/' + hash + u.pathname + u.search;
+}
+
+// HTTP-only campus hosts (e.g. the registrar zhjw.cic) are reached through the
+// WebVPN /http/ tunnel, as OneTHU's info-lib does, so every hop stays HTTPS.
+function toHttpTunnel(input) {
+  let u;
+  try { u = new URL(input); } catch { throw fail('INVALID_URL'); }
+  if (u.protocol !== 'http:' || u.username || u.password
+    || !(u.hostname === 'tsinghua.edu.cn' || u.hostname.endsWith('.tsinghua.edu.cn')))
+    throw fail('NON_TSINGHUA_ROAMING_URL');
+  const c = crypto.createCipheriv('aes-128-cfb', KEY, KEY);
+  const hash = KEY.toString('hex') + c.update(u.hostname).toString('hex');
+  const scheme = u.port && u.port !== '80' ? 'http-' + u.port : 'http';
+  return validateUrl('https://webvpn.tsinghua.edu.cn/' + scheme + '/' + hash + u.pathname + u.search).href;
 }
 
 function safeUrl(input) {
@@ -75,4 +89,4 @@ function sanitizeJson(value, secrets = [], depth = 0) {
   return value;
 }
 
-module.exports = { validateUrl, assertReadUrl, toTunnel, safeUrl, redact, sanitizeJson, SECRET_KEY };
+module.exports = { validateUrl, assertReadUrl, toTunnel, toHttpTunnel, safeUrl, redact, sanitizeJson, SECRET_KEY };

@@ -108,6 +108,26 @@ openthu query --service learn --operation courses
 
 这条错误说明本机没有可用的加密存储，不是“没有课程”。先配置密钥或换到有认证的 Windows 环境。
 
+### 2.3.1 读取页面：教务、宿舍与 info 门户
+
+没有登记操作的内容可以用 `openthu read`（MCP 为 `read_page`）读取页面或 JSON。以下几类站点各有自己的会话，读取时由网关自动处理：
+
+| 站点 | 处理方式 |
+|---|---|
+| 教务系统 `zhjw.cic`（成绩、课表、考试，只支持 HTTP） | 经 WebVPN `/http/` 隧道读取；可直接写 `http://zhjw.cic.tsinghua.edu.cn/...`。若返回未登录，自动经门户漫游登录一次后重读 |
+| 学生社区 `myhome`（宿舍电费，只支持 HTTP） | 同样经隧道读取；未登录时自动走它在统一认证登记的应用表单登录一次后重读 |
+| info 门户数据接口 `info.tsinghua.edu.cn/b/...`（新闻等） | 自动改走 WebVPN 门户会话并附加会话 `_csrf`；该值不会出现在结果里 |
+
+```sh
+openthu read --service portal:0A4DFABA3A5876334F71F94654FCC4A8          # 全部成绩
+openthu read --service portal:81008AA5A89C20D5BDBBDF719D5F0A94          # 考试安排
+openthu read --url "http://zhjw.cic.tsinghua.edu.cn/jxmh_out.do?m=bks_jxrl_all&p_start_date=20261207&p_end_date=20261213&jsoncallback=m"   # 课表数据
+openthu read --url "http://myhome.tsinghua.edu.cn/Netweb_List/Netweb_Home_electricity_Detail.aspx"   # 宿舍电费
+openthu read --url "https://info.tsinghua.edu.cn/b/info/xxfb_fg/xnzx/template/more?oType=xs&lydw=&lmid=all&currentPage=1&length=20"   # 校内新闻
+```
+
+页面读取只证明页面可读，不是登记操作的业务结论；成绩属敏感信息，只在本人明确需要时读取。
+
 ### 2.4 本地看板
 
 ```sh

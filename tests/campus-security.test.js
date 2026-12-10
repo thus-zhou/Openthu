@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {validateUrl,assertReadUrl,toTunnel,safeUrl,redact,sanitizeJson}=require('../src/thu_assistant/security');
+const {validateUrl,assertReadUrl,toTunnel,toHttpTunnel,safeUrl,redact,sanitizeJson}=require('../src/thu_assistant/security');
 
 test('school boundary accepts all school subdomains but rejects spoofing, other schemes and ports',()=>{
   for(const u of ['https://tsinghua.edu.cn/','https://seat.lib.tsinghua.edu.cn/a'])assert.ok(validateUrl(u));
@@ -30,4 +30,13 @@ test('URLs, structured data and text redact authentication secrets without losin
   assert.equal(data.token,'[REDACTED]');assert.equal(data.JSESSIONID,'[REDACTED]');assert.equal(data.nested.name,'library');
   const signed=safeUrl('https://www.sports.tsinghua.edu.cn/read?sign=synthetic&nonce=synthetic&appId=123');
   assert.ok(!signed.includes('synthetic'));assert.ok(signed.includes('appId=123'));
+});
+test('HTTP-only school hosts tunnel through WebVPN /http/ and tunneled hosts are validated',()=>{
+  const u=toHttpTunnel('http://zhjw.cic.tsinghua.edu.cn/cj.cjCjbAll.do?m=bks_yxkccj');
+  assert.equal(u,'https://webvpn.tsinghua.edu.cn/http/77726476706e69737468656265737421eaff4b8b69336153301c9aa596522b20bc86e6e559a9b290/cj.cjCjbAll.do?m=bks_yxkccj');
+  assert.match(toHttpTunnel('http://zhjw.cic.tsinghua.edu.cn:8080/x'),/^https:\/\/webvpn\.tsinghua\.edu\.cn\/http-8080\//);
+  for(const bad of ['http://evil.invalid/','https://zhjw.cic.tsinghua.edu.cn/','http://u:p@zhjw.cic.tsinghua.edu.cn/','http://tsinghua.edu.cn.evil.invalid/'])
+    assert.throws(()=>toHttpTunnel(bad));
+  const foreign=toTunnel('https://seat.lib.tsinghua.edu.cn/').replace('/https/','/http/').replace(/\/http\/[0-9a-f]+/,'/http/77726476706e69737468656265737421'+'00'.repeat(8));
+  assert.throws(()=>validateUrl(foreign));
 });

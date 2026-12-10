@@ -7,8 +7,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { once } = require('node:events');
 const { createRequire } = require('node:module');
-const { validateUrl, assertReadUrl, toTunnel, safeUrl, redact, sanitizeJson } = require('./security');
+const { validateUrl, assertReadUrl, toTunnel,toHttpTunnel, safeUrl, redact, sanitizeJson } = require('./security');
 const { createSecureCrypto, resolveCryptoConfig } = require('./crypto-bridge');
+const { signInHop } = require('./campus-hosts');
 // The complete install ships the Windows helper and the pinned upstream proxy
 // inside this package; a source checkout keeps them at the repository root.
 // Pick the first location that exists instead of assuming one directory depth.
@@ -242,6 +243,22 @@ async function ensureInfo(client,account) {
   await withAuthentication(()=>client.ensureWebVpnSession(account.username,account.password,account.fingerPrint,()=>{throw fail('TWO_FACTOR_REQUIRED');}));
 }
 
+// The info portal's /b/ data endpoints only answer inside the WebVPN portal
+// session and require its _csrf token (OneTHU info-lib does the same).  The
+// token is attached here, never by the caller, and safeUrl/redact strip it.
+async function infoPortalUrl(client,account,input,authenticate) {
+  let u;try{u=new URL(input);}catch{return input;}
+  const prefix=new URL(auth.INFO_PREFIX);
+  const viaPrefix=u.host===prefix.host&&u.pathname.startsWith(prefix.pathname+'/b/');
+  const direct=u.hostname==='info.tsinghua.edu.cn'&&u.pathname.startsWith('/b/');
+  if(!authenticate||!(viaPrefix||direct))return input;
+  await ensureInfo(client,account);
+  if(!client.portalCsrf)client.portalCsrf=await withAuthentication(()=>client.readPortalCsrf());
+  if(!client.portalCsrf)throw fail('PORTAL_CSRF_UNAVAILABLE');
+  u.searchParams.set('_csrf',client.portalCsrf);
+  return direct?auth.INFO_PREFIX+u.pathname+u.search:u.href;
+}
+
 async function portalPost(client,endpoint,data) {
   if(!['getAppList','getAppSize'].includes(endpoint))throw fail('READ_ENDPOINT_NOT_REGISTERED');
   const r=await auth.requestWithRedirects({url:auth.INFO_PREFIX+'/b/yyfw/vyyfwxx/info/portal_fg/common/'+endpoint+
@@ -323,7 +340,9 @@ async function main(command,control={}) {
       crypto:secureCrypto,platform:process.platform,allowLegacy:!!legacyDpapi,locks,atomicWrite,currentAccount:credentials.readAccount});
     const base=await store.load({...control,required:persist}),jar=new CampusCookies(base.cookies),client=new auth.MadmodelAuthClient(jar);
     activeSession={store,base,jar,apps:structuredClone(base.apps)};
-    let serviceOrigin=new URL(command.service_origin||command.landing_url||command.url||
+    // HTTP-only campus hosts are addressed through the WebVPN /http/ tunnel.
+    const httpsInput=value=>value&&/^http:/i.test(String(value))?toHttpTunnel(value):value;
+    let serviceOrigin=new URL(command.service_origin||httpsInput(command.landing_url)||httpsInput(command.url)||
       (['model','models'].includes(command.command)?'https://madmodel.cs.tsinghua.edu.cn/':command.command==='login'?'https://learn.tsinghua.edu.cn/':'https://info.tsinghua.edu.cn/')).origin;
     validateUrl(serviceOrigin);
     collectSecrets(jar,account);
@@ -399,18 +418,16 @@ async function main(command,control={}) {
       if(!['stream','completion'].includes(response.type)||!output.trim())throw fail('MODEL_'+response.type.toUpperCase().replace(/-/g,'_'));
       result={status:'GENERATION_VERIFIED',model:command.model||config.model,content:redact(output,secrets),usage:response.usage||null,authentication_state:'AUTHENTICATED',refreshed};
     } else if(['read','browser_state'].includes(command.command)) {
-      let url=command.url;
+      let url=httpsInput(command.url);
       if(command.roaming_id) {
         if(command.authenticate===false)throw fail('ROAMING_REQUIRES_AUTHENTICATION');
         if(!/^[a-f0-9]{32}$/i.test(command.roaming_id))throw fail('INVALID_SERVICE_ID');
         await ensureInfo(client,account);
         url=await withAuthentication(()=>client.resolveRoamingTarget(command.roaming_id,'campus-service',{...account,twoFactorHandler:()=>{throw fail('TWO_FACTOR_REQUIRED');}}));
-        if(new URL(url).protocol==='http:') {
-          const parsed=new URL(url);
-          if(!parsed.hostname.endsWith('.tsinghua.edu.cn')||parsed.username||parsed.password)throw fail('NON_TSINGHUA_ROAMING_URL');
-          url=client.toLbRedirectUrl(url);
-        }
+        // HTTP-only targets: stay inside the WebVPN session the roam just used.
+        if(new URL(url).protocol==='http:')url=toHttpTunnel(url);
       }
+      url=await infoPortalUrl(client,account,url,command.authenticate!==false);
       validateUrl(url);
       if(command.via_webvpn) {if(command.authenticate!==false)await ensureInfo(client,account);url=toTunnel(url);}
       const readClient=command.authenticate===false?new auth.MadmodelAuthClient(new CampusCookies()):client;
@@ -431,11 +448,33 @@ async function main(command,control={}) {
         }
         response=await read(client,url,account,false);
       }
+      // Registrar / dorm pages keep their own session behind WebVPN.  A known
+      // signed-out answer runs that site's sign-in hop once, then re-reads.
+      const hop=command.authenticate!==false&&!activeControl.hostSignIn?signInHop(response.finalUrl,response.body):null;
+      if(hop){
+        activeControl.hostSignIn=true;
+        if(hop.kind==='roaming'){
+          await ensureInfo(client,account);
+          let target=await withAuthentication(()=>client.resolveRoamingTarget(hop.roaming_id,'campus-service',{...account,twoFactorHandler:()=>{throw fail('TWO_FACTOR_REQUIRED');}}));
+          if(new URL(target).protocol==='http:')target=toHttpTunnel(target);
+          await read(client,target,account,false);
+        }else await read(client,hop.url,account,true);
+        response=await read(client,url,account,false);
+      }
       // A SPA callback may still need its ticket in JS. Do not discard that
       // callback by replacing it with the service's ordinary landing URL.
       if(command.landing_url && !['BROWSER_REQUIRED','AUTH_REQUIRED'].includes(pageResult(response).status)) {
-        const landing=assertReadUrl(command.landing_url);
-        if(safeUrl(response.finalUrl)!==safeUrl(landing.href))response=await read(readClient,landing.href,account,command.authenticate!==false);
+        // Registrar apps (zhjw.cic) are HTTP-only: read them via the WebVPN tunnel.
+        let landingInput=String(command.landing_url);
+        const httpLanding=new URL(landingInput).protocol==='http:';
+        if(httpLanding)landingInput=toHttpTunnel(landingInput);
+        const landing=assertReadUrl(landingInput);
+        // A registrar entry (j_acegi_login.do) only works with the roam ticket;
+        // once the roam has landed on that tunneled host, re-entering without
+        // the ticket ends at sso_fail.jsp. Keep the page the roam produced.
+        const tunnelHost=x=>{try{const u=new URL(x);return u.host+'/'+u.pathname.split('/').slice(1,3).join('/');}catch{return '';}};
+        const roamLanded=httpLanding&&tunnelHost(response.finalUrl)===tunnelHost(landing.href);
+        if(!roamLanded&&safeUrl(response.finalUrl)!==safeUrl(landing.href))response=await read(readClient,landing.href,account,command.authenticate!==false);
       }
       result=pageResult(response,command);
       state=authenticationState(response,serviceOrigin);
