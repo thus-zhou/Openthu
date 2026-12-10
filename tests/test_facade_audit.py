@@ -32,8 +32,8 @@ from thu_assistant.resources.errors import ResourceInvalidArgument  # noqa: E402
 from thu_assistant.secure_store import SecureStore, create_key_file, load_provider  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / 'contracts' / 'v0.2' / 'result-envelope.schema.json').read_text())
-LOCAL_API = json.loads((ROOT / 'contracts' / 'v0.2' / 'local-read-api.schema.json').read_text())
+SCHEMA = json.loads((ROOT / 'contracts' / 'v0.2' / 'result-envelope.schema.json').read_text(encoding='utf-8'))
+LOCAL_API = json.loads((ROOT / 'contracts' / 'v0.2' / 'local-read-api.schema.json').read_text(encoding='utf-8'))
 
 
 class RecordingCentre(ResourceCenter):
@@ -133,7 +133,7 @@ def test_p2_2_url_is_accepted_only_for_the_registered_page_read(monkeypatch, tmp
 def test_p1_3_health_status_matches_the_row_state(monkeypatch, tmp_path):
     a = assistant(monkeypatch, tmp_path)
     expected = {'info': 'OK', 'library': 'PARTIAL', 'sports': 'PARTIAL',
-                'learn': 'PARTIAL', 'local': 'PARTIAL', 'academics': 'BLOCKED'}
+                'learn': 'PARTIAL', 'local': 'PARTIAL', 'academics': 'OK'}
     for service, status in expected.items():
         report = a.facade.health(service)
         assert report['status'] == status, (service, report['status'], report['services'][0]['state'])
@@ -153,7 +153,9 @@ def test_p1_4_describe_lists_only_describable_services(monkeypatch, tmp_path):
     academics = a.facade.describe_service('academics')
     assert academics['catalog_registered'] is False
     assert {row['operation'] for row in academics['operations']} == {'exams', 'timetable', 'grades'}
-    assert all(row['facade']['state'] == 'BLOCKED' for row in academics['operations'])
+    assert all(row['facade']['state'] == 'AVAILABLE' for row in academics['operations'])
+    grades = next(row for row in academics['operations'] if row['operation'] == 'grades')
+    assert grades['parameters_schema']['required'] == ['user_requested_grades']
 
 
 # -- P1-6: no advertised capability without a public entry ------------------

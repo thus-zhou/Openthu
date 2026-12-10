@@ -181,7 +181,8 @@
       "batch": 4,
       "state": "covered",
       "test_files": [
-        "tests/test_academics.py"
+        "tests/test_academics.py",
+        "tests/test_academics_registrar.py"
       ],
       "features": [
         {
@@ -623,6 +624,7 @@
   },
   "legacy_test_files": [
     "tests/test_academics.py",
+    "tests/test_academics_registrar.py",
     "tests/test_action_framework.py",
     "tests/test_actions.py",
     "tests/test_auth_navigation.py",

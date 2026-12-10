@@ -38,6 +38,18 @@ CODES = {
         'INPUT', False, 'FIX_INPUT',
         '学业查询参数不在登记范围内，不能提交任意请求头、Cookie 或上游路径。',
     ),
+    'ACADEMICS_AUTH_REQUIRED': (
+        'AUTH', False, 'REAUTHENTICATE',
+        '教务系统需要重新登录；请运行 openthu login 后重试。',
+    ),
+    'ACADEMICS_SOURCE_UNAVAILABLE': (
+        'NETWORK', True, 'RETRY',
+        '教务系统页面暂时无法读取，未返回任何课表、考试或成绩。',
+    ),
+    'ACADEMICS_SOURCE_SHAPE_CHANGED': (
+        'UPSTREAM_CONTRACT', False, 'CHECK_REMOTE_RECORD',
+        '教务系统页面结构与登记的不一致，未猜测字段。',
+    ),
     'ACADEMICS_INVALID_SEMESTER': (
         'INPUT', False, 'FIX_INPUT',
         '学期选择需要来源学期编号；同名学期不会被自动合并。',

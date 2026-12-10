@@ -218,7 +218,8 @@ def test_registration_never_turns_a_module_file_into_an_available_capability(mon
     assert resources.executable is False
 
     academics = a.facade.capability('academics', 'grades')
-    assert academics.state == 'BLOCKED' and academics.extra and dict(academics.extra)['sensitive'] is True
+    assert academics.state == 'AVAILABLE' and academics.extra and dict(academics.extra)['sensitive'] is True
+    assert academics.executable is True and academics.entry == 'query_service'
 
     media = a.facade.capability('local', 'model_image_input')
     assert (media.state, media.reason) == ('BLOCKED', 'MODEL_IMAGE_INPUT_UNAVAILABLE')
@@ -272,7 +273,7 @@ def test_health_is_static_and_covers_every_known_service(monkeypatch, tmp_path):
     rows = {row['service_id']: row for row in report['services']}
     assert {'learn', 'library', 'sports', 'local', 'academics'} <= set(rows)
     assert rows['library']['blockers']
-    assert rows['academics']['state'] == 'BLOCKED'
+    assert rows['academics']['state'] == 'AVAILABLE'
     assert rows['local']['warnings'] == []
 
 
@@ -558,7 +559,7 @@ def test_export_without_an_agenda_provider_is_a_named_gap(monkeypatch, tmp_path)
 
 # -- MCP boundary ----------------------------------------------------------
 def test_mcp_tool_inventory_and_names_stay_at_the_legacy_baseline(monkeypatch, tmp_path):
-    baseline = json.loads((ROOT / 'contracts' / 'v0.2' / 'compatibility-baseline.json').read_text())
+    baseline = json.loads((ROOT / 'contracts' / 'v0.2' / 'compatibility-baseline.json').read_text(encoding='utf-8'))
     assert len(TOOLS) == baseline['mcp_tool_count'] == 29
     assert [tool['name'] for tool in TOOLS] == baseline['mcp_tools']
 
@@ -616,7 +617,7 @@ def test_mcp_unknown_tool_and_bad_arguments_keep_their_codes(monkeypatch, tmp_pa
 
 # -- error registry --------------------------------------------------------
 def test_every_facade_error_code_is_registered_and_mirrored(monkeypatch, tmp_path):
-    codes = json.loads(CONTRACT.read_text())['codes']
+    codes = json.loads(CONTRACT.read_text(encoding='utf-8'))['codes']
     for code in facade_errors.CODES:
         assert codes.get(code), code
         assert source_state.ERROR_CODES.get(code) == codes[code], code

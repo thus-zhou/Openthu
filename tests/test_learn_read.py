@@ -151,7 +151,7 @@ def test_read_feature_flag_falls_back_without_changing_credentials(monkeypatch):
     monkeypatch.setenv('THU_LEARN_READ_V2','1');assert type(create_read_provider()) is LearnReadProvider
 
 def test_vendor_exact_commit_and_hashes():
-    root=Path(__file__).parents[1]/'src/learn_assistant/vendor/thu-learn-lib';p=json.loads((root/'PROVENANCE.json').read_text())
+    root=Path(__file__).parents[1]/'src/learn_assistant/vendor/thu-learn-lib';p=json.loads((root/'PROVENANCE.json').read_text(encoding='utf-8'))
     assert p['commit']=='3e8b5ba1382c2c87e9bdba431705dca82d6d07ee' and p['license']=='MIT'
     assert hashlib.sha256((root/'LICENSE').read_bytes()).hexdigest()==p['license_sha256']
     for f in p['files']:assert hashlib.sha256((root/f['excerpt']).read_bytes()).hexdigest()==f['excerpt_sha256']

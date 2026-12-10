@@ -46,7 +46,7 @@ Openthu 用统一工具入口访问校园服务，保留网络学堂兼容接口
 | `src/thu_assistant/actions.py`、`action_store.py`、`action_recovery.py` | 加密事务日志、计划绑定、一次执行、未决恢复 |
 | `src/thu_assistant/library*.py`、`spaces.py`、`renewal/` | 馆藏、借阅、座位、研讨间、续借读取/计划/核对与图书馆办理 |
 | `src/thu_assistant/sports*.py` | 体育场景、场次、订单和办理 |
-| `src/thu_assistant/academics/` | 课表、考试、成绩的模型、规则、敏感度与失败路径；来源证据阻塞 |
+| `src/thu_assistant/academics/` | 课表、考试、成绩的模型、规则、敏感度与失败路径；`registrar.py` 读取教务处三个页面 |
 | `src/thu_assistant/resources/` | 课程资料中心：加密索引、跨课程检索、清单、下载计划与 JSON 导出 |
 | `src/thu_assistant/events.py`、`snapshot_diff.py`、`calendar_export.py` | 统一日程、增量快照、冲突与 ICS/Markdown/JSON 导出 |
 | `src/thu_assistant/media_assets/`、`model_media.py` | 本地媒体引用与隐私处理；模型图片协议证据与请求预览 |

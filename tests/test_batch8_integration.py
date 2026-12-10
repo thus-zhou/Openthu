@@ -64,6 +64,10 @@ def _verified_squash_history() -> str:
     trailer = _git("show", "-s", "--format=%(trailers:key=Openthu-Reviewed-Head,valueonly)", squash)
     reviewed = trailer.stdout.strip()
     assert trailer.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", reviewed)
+    if _git("cat-file", "-e", f"{reviewed}^{{commit}}").returncode:
+        # The reviewed head lives on a pull-request ref that a plain clone does
+        # not fetch; CI fetches it.  Locally: git fetch origin "+refs/pull/*/head:refs/remotes/origin/pr/*"
+        pytest.skip("reviewed head is not fetched; fetch refs/pull/*/head to check squash provenance")
     candidate_tree = _git("rev-parse", f"{reviewed}^{{tree}}")
     squash_tree = _git("rev-parse", f"{squash}^{{tree}}")
     assert candidate_tree.returncode == squash_tree.returncode == 0

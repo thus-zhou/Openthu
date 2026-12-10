@@ -420,8 +420,12 @@ class WebProvider:
             )
         try:
             response = self._request("GET", self.homepage_path, add_csrf=False)
-            if not self._csrf_token:
-                self._csrf_token = extract_csrf_token(str(getattr(response, "text", "") or ""))
+            # The homepage carries the session's current CSRF token.  A stored
+            # token can go stale while the cookies stay valid, and then every
+            # /b/ endpoint answers 403; always take the fresh one.
+            token = extract_csrf_token(str(getattr(response, "text", "") or ""))
+            if token:
+                self._csrf_token = token
             return LoginStatus(
                 authenticated=True,
                 provider=self.name,
@@ -430,14 +434,39 @@ class WebProvider:
         except AuthenticationRequired as exc:
             return LoginStatus(authenticated=False, provider=self.name, message=str(exc))
 
-    def _current_semester(self) -> str:
+    def _current_and_next_semesters(self) -> dict:
         response = self._request("GET", "/b/kc/zhjw_v_code_xnxq/getCurrentAndNextSemester")
         payload = self._json(response, "getCurrentAndNextSemester")
-        result = payload.get("result") if isinstance(payload, dict) else None
+        return payload if isinstance(payload, dict) else {}
+
+    def _current_semester(self) -> str:
+        payload = self._current_and_next_semesters()
+        result = payload.get("result")
         semester = result.get("xnxq") if isinstance(result, dict) else None
         if not semester:
             raise InterfaceDriftError("当前学期接口缺少 result.xnxq。")
         return str(semester)
+
+    def semester_dates(self) -> tuple[str, dict]:
+        """Current semester id and the official start/end dates Learn publishes.
+
+        Only the current and next semesters carry dates; older ones are absent
+        rather than guessed.
+        """
+        payload = self._current_and_next_semesters()
+        result = payload.get("result")
+        current = result.get("xnxq") if isinstance(result, dict) else None
+        if not current:
+            raise InterfaceDriftError("当前学期接口缺少 result.xnxq。")
+        rows = [result] + [row for row in (payload.get("resultList") or []) if isinstance(row, dict)]
+        dates = {}
+        for row in rows:
+            semester = str(row.get("xnxq") or row.get("id") or "")
+            starts, ends = str(row.get("kssj") or "")[:10], str(row.get("jssj") or "")[:10]
+            if semester and re.fullmatch(r"\d{4}-\d{2}-\d{2}", starts) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", ends):
+                dates.setdefault(semester, {"starts_on": starts, "ends_on": ends,
+                                            "title": str(row.get("xnxqmc") or "")[:200] or None})
+        return str(current), dates
 
     def list_courses(self, semester: str | None = None, query: str | None = None) -> list[Course]:
         self._require_session()

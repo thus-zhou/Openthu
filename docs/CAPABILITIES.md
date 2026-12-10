@@ -88,9 +88,9 @@ v0.2.0 候选（未发布）｜编制：7.3｜事实来源：`business-facade-v1
 
 | 登记 | 类别 | 归属 | 状态 | 登记证据 | 实现与限制 |
 |---|---|---|---|---|---|
-| `academics.exams` | READ | 4.1 | BLOCKED | BLOCKED_SOURCE_EVIDENCE | 模型与失败路径；考试安排；没有已验证来源，不能从教学日历推导。 |
-| `academics.grades` | READ | 4.1 | BLOCKED | BLOCKED_SOURCE_EVIDENCE | 模型与失败路径；课程成绩；没有已验证来源，作业成绩不是课程成绩。 |
-| `academics.timetable` | READ | 4.1 | BLOCKED | BLOCKED_SOURCE_EVIDENCE | 模型与失败路径；个人课表；没有已验证来源，教学日历不能代替。 |
+| `academics.exams` | READ | 4.1 | AVAILABLE | VERIFIED_ADAPTER | 教务处考试安排（全校列表按本人课表的课程号与教师筛选）；只含教务处安排的考试，结果为 `PARTIAL`；时间精确到上午/下午/晚上；同一场考试分多个考场时列出全部考场并警告。 |
+| `academics.grades` | READ | 4.1 | AVAILABLE | VERIFIED_ADAPTER | 教务处全部成绩；敏感：必须传 `user_requested_grades=true`，`semester` 可为 `ALL`；未出成绩不记为零。 |
+| `academics.timetable` | READ | 4.1 | AVAILABLE | VERIFIED_ADAPTER | 教务处一级课表；仅本学期；节次时间来自清华作息表；无法识别的周次文本不展开。 |
 
 ## 3. 本地派生与模型
 
@@ -167,7 +167,6 @@ v0.2.0 候选（未发布）｜编制：7.3｜事实来源：`business-facade-v1
 | `local.media_prepare`（3.3 媒体登记） | `MISSING` | `NO_PUBLIC_ENTRY` | `NO_PUBLIC_ENTRY` | 只在宿主 API 可用；没有 CLI/MCP 入口 |
 | `local.model_image_input`（4.5） | `BLOCKED` | `MODEL_IMAGE_INPUT_UNAVAILABLE` | `NO_VERIFIED_PROTOCOL` | 公共路径未注入媒体管道；协议注册表为空；目录 `supportImage` 只是标注 |
 | `local.resources`（4.2 索引） | `MISSING` | `RESOURCE_PROVIDER_UNAVAILABLE` | `LOCAL_INDEX_READ` | CLI/MCP/默认看板未注入提供者；宿主注入后可用 |
-| `academics.timetable` / `exams` / `grades` | `BLOCKED` | `BLOCKED_SOURCE_EVIDENCE` | `BLOCKED_SOURCE_EVIDENCE` | 没有已验证的个人课表、考试、成绩来源；教学日历不能代替 |
 | `learn.submit_assignment` | `BLOCKED` | `BLOCKED_SOURCE_EVIDENCE` | `BLOCKED_SOURCE_EVIDENCE` | 上传、草稿、正式提交、结果查询均无已验证接口；写开关 `THU_LEARN_SUBMIT` 默认关闭 |
 | `visitors.create` / `cancel` | `MISSING` | `ADAPTER_REQUIRED` | `NO_PROVIDER` | 只有公开入口；通用浏览器看到表单不代表业务接通 |
 | `sports.create` / `cancel`、`library-seat.create` / `cancel`、`library-rooms.create` / `cancel` | `MISSING` | `ADAPTER_REQUIRED` | `NO_PROVIDER` | 旧兼容契约保留；新调用使用 `sports.create_reservation` 等登记操作 |

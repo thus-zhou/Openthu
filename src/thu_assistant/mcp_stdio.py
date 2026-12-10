@@ -184,6 +184,10 @@ class CampusAssistant:
             # Recover only if the independent official homepage also proves
             # authentication is missing; a genuine permission denial stays 403.
             status=self._learning().get_login_status()
+            if status.get('status',{}).get('authenticated') is True:
+                # The status check refreshed a stale CSRF token from the
+                # homepage; one retry tells a stale token from a real denial.
+                return self._learning().call_tool(name,args)
             if status.get('status',{}).get('authenticated') is not False:raise
             self.bridge('login',force=False)
             return self._learning(force=True).call_tool(name,args)

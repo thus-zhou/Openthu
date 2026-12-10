@@ -35,54 +35,51 @@ CAPABILITIES = {
         'source_id': 'academics.timetable',
         'operation': 'timetable',
         'sensitive': False,
-        'start_conclusion': 'BLOCKED_SOURCE_EVIDENCE',
-        'implementation_state': 'BLOCKED',
-        'runtime_availability': 'UNAVAILABLE',
-        'evidence_level': 'NONE',
-        'blocked_scope': ['production timetable adapter'],
-        'required_evidence': [
-            'official personal timetable entry and access precondition',
-            'term, course, week/period and room field inventory',
-            'stable occurrence identity and completeness scope',
-        ],
-        'reason': 'No verified personal-timetable source or field mapping exists; the teaching calendar is not a substitute.',
+        'start_conclusion': 'CONTRACT_READY_WITH_LIMITS',
+        'implementation_state': 'AVAILABLE',
+        'runtime_availability': 'AVAILABLE',
+        'evidence_level': 'BUSINESS_READ',
+        'blocked_scope': ['semesters other than the current one',
+                          'irregular week text beyond whole/half/odd/even/ranged weeks'],
+        'required_evidence': [],
+        'source': 'registrar 一级课表 portal3rd.do?m=bks_yjkbSearch (WebVPN, portal roaming)',
+        'reason': 'Read from the registrar personal timetable: weekday/period cell, course number, teacher, week text and room per entry.',
     },
     'exams': {
         'source_id': 'academics.exams',
         'operation': 'exams',
         'sensitive': False,
-        'start_conclusion': 'BLOCKED_SOURCE_EVIDENCE',
-        'implementation_state': 'BLOCKED',
-        'runtime_availability': 'UNAVAILABLE',
-        'evidence_level': 'NONE',
-        'blocked_scope': ['production exam adapter'],
-        'required_evidence': [
-            'official exam entry and access precondition',
-            'exam identifier, course association and date/time precision',
-            'release, cancellation and rescheduling state plus coverage proof',
-        ],
-        'reason': 'No verified exam source or result shape exists; the teaching calendar explicitly does not cover all exams.',
+        'start_conclusion': 'CONTRACT_READY_WITH_LIMITS',
+        'implementation_state': 'AVAILABLE',
+        'runtime_availability': 'AVAILABLE',
+        'evidence_level': 'BUSINESS_READ',
+        'blocked_scope': ['exams not arranged by the registrar (in-class, department-run)',
+                          'clock times: the source gives a half-day slot only',
+                          'the student\'s own room when one sitting spans several rooms'],
+        'required_evidence': [],
+        'source': 'registrar 考试安排 jxmh.do?m=bks_ksSearch, filtered by the personal timetable',
+        'reason': 'Read from the school-wide registrar exam list and matched to the student\'s timetable courses by course number and teacher.',
     },
     'grades': {
         'source_id': 'academics.grades',
         'operation': 'grades',
         'sensitive': True,
-        'start_conclusion': 'BLOCKED_SOURCE_EVIDENCE',
-        'implementation_state': 'BLOCKED',
-        'runtime_availability': 'UNAVAILABLE',
-        'evidence_level': 'NONE',
-        'blocked_scope': ['production course-grade adapter'],
-        'required_evidence': [
-            'official course-grade entry and access precondition',
-            'course/semester identifiers joinable to a stable course record',
-            'grade scale, credits and publication/withheld semantics',
-        ],
-        'reason': 'No verified course-grade source or publication semantics exist; assignment grades are not course grades.',
+        'start_conclusion': 'CONTRACT_READY_WITH_LIMITS',
+        'implementation_state': 'AVAILABLE',
+        'runtime_availability': 'AVAILABLE',
+        'evidence_level': 'BUSINESS_READ',
+        'blocked_scope': ['grades not yet published to the registrar transcript page'],
+        'required_evidence': [],
+        'source': 'registrar 全部成绩 cj.cjCjbAll.do?m=bks_yxkccj',
+        'reason': 'Read from the registrar all-grades page: course number, term, credits, grade and grade points.',
     },
 }
 
 SCOPES = ('SEMESTER', 'COURSE')
+ALL_SEMESTERS = 'ALL'  # grades only: every term the registrar lists
 ALLOWED_PARAMETERS = {'semester', 'course', 'scope', 'limit'}
+# The public query parameter that marks a grade read as asked for by the user.
+SENSITIVE_CONFIRMATION = 'user_requested_grades'
 COURSE_FIELDS = {'course_id', 'title', 'teaching_class_id'}
 
 
@@ -147,10 +144,20 @@ def operation_schemas():
               'course': course,
               'scope': {'type': 'string', 'enum': list(SCOPES)},
               'limit': {'type': 'integer', 'minimum': 1, 'maximum': 200}}
-    return {name: {'type': 'object', 'properties': dict(common), 'additionalProperties': False,
-                   'category': 'read', 'sensitive': spec['sensitive'],
-                   'implementation_state': spec['implementation_state']}
-            for name, spec in CAPABILITIES.items()}
+    schemas = {}
+    for name, spec in CAPABILITIES.items():
+        properties = dict(common)
+        if spec['sensitive']:
+            properties['semester'] = {'type': 'string', 'pattern': r'^[A-Za-z0-9_.-]{1,80}$',
+                                      'description': "学期编号，或 'ALL' 表示全部学期"}
+            properties[SENSITIVE_CONFIRMATION] = {
+                'type': 'boolean', 'const': True,
+                'description': '仅当用户本次明确要求查看成绩时传 true'}
+        schemas[name] = {'type': 'object', 'properties': properties, 'additionalProperties': False,
+                         'required': [SENSITIVE_CONFIRMATION] if spec['sensitive'] else [],
+                         'category': 'read', 'sensitive': spec['sensitive'],
+                         'implementation_state': spec['implementation_state']}
+    return schemas
 
 
 def capability_report():
@@ -159,7 +166,7 @@ def capability_report():
                                     if key in ('source_id', 'operation', 'sensitive',
                                                'start_conclusion', 'implementation_state',
                                                'runtime_availability', 'evidence_level',
-                                               'blocked_scope', 'required_evidence', 'reason')}
+                                               'blocked_scope', 'required_evidence', 'source', 'reason')}
                              for name, spec in CAPABILITIES.items()}}
 
 
@@ -179,8 +186,8 @@ def describe():
             'models': models.VERSION,
         },
         'grade_privacy': sensitivity.describe(),
-        'registration': '6.1 registers public read operations; this module changes no queries.py registry and no MCP tool.',
-        'live_reads_enabled': False,
+        'registration': 'Registered with the business facade (query_service, service academics); no MCP tool is added.',
+        'live_reads_enabled': True,
     }
 
 
@@ -291,7 +298,7 @@ def _declared_synthetic(transport):
 
 
 class AcademicsReader:
-    """Production entry point; every capability currently returns blocked."""
+    """Entry point: a production transport reads, no transport returns blocked."""
 
     def __init__(self, *, account_scope='CAMPUS', clock=None):
         self.account_scope = account_scope
@@ -301,16 +308,26 @@ class AcademicsReader:
         return _checked(self.clock())
 
     def read(self, capability, *, semester=None, course=None, scope='SEMESTER',
-             limit=50, explicit_sensitive=False, purpose=None):
+             limit=50, explicit_sensitive=False, purpose=None, transport=None):
         validate_parameters(capability, semester=semester, course=course, scope=scope, limit=limit)
+        if semester == ALL_SEMESTERS and capability != 'grades':
+            raise AcademicsError('ACADEMICS_INVALID_ARGUMENTS', 'semester')
         spec = CAPABILITIES[capability]
         if spec['sensitive'] and not explicit_sensitive:
             raise AcademicsError('ACADEMICS_SENSITIVE_REQUEST_REQUIRED', 'grades')
         if spec['sensitive'] and purpose not in sensitivity.PURPOSES - {'SYNTHETIC_FIXTURE'}:
             raise AcademicsError('ACADEMICS_SENSITIVE_REQUEST_REQUIRED', 'purpose')
-        # No source contract is verified, so there is deliberately no path from
-        # this method to a transport.  Production reads stay blocked.
-        return blocked_result(capability, checked_at=self.now())
+        if transport is None:
+            # Without a live source the result stays the explicit blocked
+            # shape: never EMPTY and never a simulated record.
+            return blocked_result(capability, checked_at=self.now())
+        if getattr(transport, 'production', False) is not True or _declared_synthetic(transport):
+            raise AcademicsError('ACADEMICS_PRODUCTION_TRANSPORT_BLOCKED', 'production')
+        parameters = {'semester': semester, 'course': course, 'scope': scope, 'limit': limit}
+        raw = _call_transport(transport, capability, parameters)
+        if not isinstance(raw, dict) or raw.get('production') is not True or raw.get('synthetic') is True:
+            raise AcademicsError('ACADEMICS_PRODUCTION_TRANSPORT_BLOCKED', 'production')
+        return self._finish(capability, raw, parameters, synthetic=False)
 
     def read_synthetic(self, capability, transport, *, semester=None, course=None,
                        scope='SEMESTER', limit=50, explicit_sensitive=False,
@@ -330,8 +347,10 @@ class AcademicsReader:
         return self._finish(capability, raw, parameters)
 
     # -- normalisation -------------------------------------------------
-    def _finish(self, capability, raw, parameters):
+    def _finish(self, capability, raw, parameters, *, synthetic=True):
         spec = CAPABILITIES[capability]
+        all_semesters = (not synthetic and capability == 'grades'
+                         and raw.get('all_semesters') is True)
         checked = _checked(raw.get('checked_at') or self.now())
         collected = collect_pages(raw.get('pages') or (), missing_pages=raw.get('missing_pages') or (),
                                   errors=raw.get('errors') or ())
@@ -339,6 +358,9 @@ class AcademicsReader:
         coverage_declared = coverage.get('declared') is True
         coverage_complete = coverage.get('complete') is True
         warnings = set(collected['source_errors'])
+        if not synthetic:
+            warnings |= {w for w in raw.get('warnings') or () if isinstance(w, str)
+                         and re.fullmatch(r'[A-Z][A-Z0-9_:]{2,80}', w)}
         warnings |= {'SOURCE_COVERAGE_UNDECLARED'} if not coverage_declared else set()
         warnings |= {'SOURCE_COVERAGE_INCOMPLETE'} if coverage_declared and not coverage_complete else set()
         if not coverage_declared and capability == 'exams':
@@ -347,14 +369,18 @@ class AcademicsReader:
         semester_selection = None
         semester_id = parameters['semester']
         semester_rejected = 0
-        if capability in ('timetable', 'exams', 'grades'):
+        if all_semesters:
+            semester_id = None
+            semester_selection = {'state': 'ALL', 'basis': 'ALL_SEMESTERS', 'semester': None,
+                                  'candidates': [], 'warnings': []}
+        elif capability in ('timetable', 'exams', 'grades'):
             semester_rows = []
             for row in raw.get('semesters') or ():
                 if not isinstance(row, dict):
                     semester_rejected += 1
                     continue
                 try:
-                    semester_rows.append(models.normalize_semester(row, synthetic=True))
+                    semester_rows.append(models.normalize_semester(row, synthetic=synthetic))
                 except domain_models.RecordError:
                     semester_rejected += 1
             if semester_rejected:
@@ -377,7 +403,7 @@ class AcademicsReader:
         index = models.CourseIndex(
             raw.get('courses') or (), source_id=raw.get('course_source_id') or 'learn.courses',
             observed_at=checked, source_evidence_id=raw.get('course_source_id') or 'learn.courses',
-            account_scope=self.account_scope, synthetic=True)
+            account_scope=self.account_scope, synthetic=synthetic)
         if index.rejected:
             warnings.add('COURSE_INDEX_INCOMPLETE')
         course_filter = parameters.get('course')
@@ -391,7 +417,7 @@ class AcademicsReader:
                 collected['rows'], models.normalize_timetable_entry,
                 semester_id=semester_id, observed_at=checked,
                 source_evidence_id=spec['source_id'], account_scope=self.account_scope,
-                course_index=index, source_id=spec['source_id'], synthetic=True)
+                course_index=index, source_id=spec['source_id'], synthetic=synthetic)
             merged = models.merge_records(outcome['records'])
             records = merged['records']
             rejected = outcome['rejected']
@@ -401,7 +427,7 @@ class AcademicsReader:
                 collected['rows'], models.normalize_exam,
                 semester_id=semester_id, observed_at=checked,
                 source_evidence_id=spec['source_id'], account_scope=self.account_scope,
-                course_index=index, source_id=spec['source_id'], synthetic=True)
+                course_index=index, source_id=spec['source_id'], synthetic=synthetic)
             merged = models.merge_records(outcome['records'])
             records = merged['records']
             rejected = outcome['rejected']
@@ -411,11 +437,13 @@ class AcademicsReader:
                 collected['rows'], models.normalize_grade,
                 semester_id=semester_id, observed_at=checked,
                 source_evidence_id=spec['source_id'], account_scope=self.account_scope,
-                course_index=index, source_id=spec['source_id'], synthetic=True)
+                course_index=index, source_id=spec['source_id'], synthetic=synthetic)
             merged = domain_models.deduplicate(outcome['records'])
             records = merged['records']
             rejected = outcome['rejected']
             record_warnings |= set(outcome['warnings']) | set(merged['warnings'])
+        if not synthetic:
+            records = _enrich(capability, records, collected['rows'])
         warnings |= record_warnings
         support_ok = semester_rejected == 0 and not index.rejected
         matched_total = len(records)
@@ -464,15 +492,16 @@ class AcademicsReader:
             deduplicated_entries=max(0, len(collected['rows']) - matched_total),
             source_complete=source_complete, complete=flags['complete'],
             missing_pages=collected['missing_pages'], warnings=sorted(flags['warnings']),
-            verification_level='NONE', synthetic=True, url=raw.get('url'),
-            http_status=raw.get('http_status'), auth_state='UNKNOWN',
+            verification_level='NONE' if synthetic else 'BUSINESS_READ', synthetic=synthetic,
+            url=raw.get('url'), http_status=raw.get('http_status'),
+            auth_state='UNKNOWN' if synthetic else 'AUTHENTICATED',
             rows=None if capability == 'grades' else items)
         result = {
             'status': status,
             'source': {'service_id': spec['source_id'], 'operation': spec['operation'],
                        'url': source_state.sanitize_url(raw.get('url')), 'adapter_version': VERSION},
             'checked_at': checked,
-            'verification_level': 'NONE',
+            'verification_level': 'NONE' if synthetic else 'BUSINESS_READ',
             'source_complete': flags['source_complete'],
             'snapshot_complete': True,
             'complete': flags['complete'],
@@ -485,12 +514,12 @@ class AcademicsReader:
             'read_scope': scope,
             'source_evidence': evidence,
             'capability': capability,
-            'implementation_state': 'BLOCKED',
-            'runtime_availability': 'UNAVAILABLE',
-            'evidence_level': 'SYNTHETIC_TRANSPORT',
-            'synthetic': True,
-            'rehearsal': {'synthetic': True, 'purpose': 'SYNTHETIC_FIXTURE',
-                          'production_blocked': True},
+            'implementation_state': 'BLOCKED' if synthetic else 'AVAILABLE',
+            'runtime_availability': 'UNAVAILABLE' if synthetic else 'AVAILABLE',
+            'evidence_level': 'SYNTHETIC_TRANSPORT' if synthetic else 'BUSINESS_READ',
+            'synthetic': synthetic,
+            **({'rehearsal': {'synthetic': True, 'purpose': 'SYNTHETIC_FIXTURE',
+                              'production_blocked': True}} if synthetic else {}),
             'items': items,
             'total_items': len(items),
             'matched_items': matched_total,
@@ -513,6 +542,33 @@ class AcademicsReader:
         return result
 
 
+# Source fields the academics models do not carry but a reader needs (course
+# number, grade points, exam half-day slot, class times).  Copied by record id.
+_EXTRA_FIELDS = {
+    'timetable': ('course_number', 'course_attribute', 'week_text', 'period_times'),
+    'exams': ('course_number', 'course_indexes', 'teacher', 'time_slot', 'date_text',
+              'rooms', 'department'),
+    'grades': ('title', 'course_number', 'course_index', 'grade_points',
+               'course_attribute', 'special_flag'),
+}
+_ROW_ID = {'timetable': 'entry_id', 'exams': 'exam_id', 'grades': 'grade_id'}
+
+
+def _enrich(capability, records, rows):
+    by_id = {str(row.get(_ROW_ID[capability])): row for row in rows if isinstance(row, dict)}
+    out = []
+    for record in records:
+        row = by_id.get(str(record.get('source_record_id')))
+        if row is None:
+            out.append(record)
+            continue
+        extra = {key: row[key] for key in _EXTRA_FIELDS[capability] if row.get(key) not in (None, '', [])}
+        notes = [w for w in row.get('parse_warnings') or () if isinstance(w, str)]
+        out.append({**record, **extra,
+                    'warnings': sorted(set(record.get('warnings') or ()) | set(notes))})
+    return out
+
+
 def read_synthetic(capability, transport, **options):
     """Convenience wrapper around ``AcademicsReader.read_synthetic``."""
     return AcademicsReader().read_synthetic(capability, transport, **options)
@@ -524,3 +580,34 @@ __all__ = [
     'capability_report', 'collect_pages', 'describe', 'operation_schemas',
     'read_synthetic', 'validate_parameters',
 ]
+
+
+def production_query(owner, operation, parameters, *, reader=None, transport=None):
+    """One public academics read through the registrar transport.
+
+    ``parameters`` are the public query parameters.  A grade read needs
+    ``user_requested_grades: true`` for that call; nothing else unlocks it.
+    """
+    if not isinstance(parameters, dict):
+        raise AcademicsError('ACADEMICS_INVALID_ARGUMENTS', 'parameters')
+    if operation not in CAPABILITIES:
+        raise AcademicsError('ACADEMICS_UNKNOWN_CAPABILITY', 'operation')
+    spec = CAPABILITIES[operation]
+    allowed = ALLOWED_PARAMETERS | ({SENSITIVE_CONFIRMATION} if spec['sensitive'] else set())
+    unknown = sorted(set(parameters) - allowed)
+    if unknown:
+        raise AcademicsError('ACADEMICS_INVALID_ARGUMENTS', 'unknown_parameter')
+    confirmed = parameters.get(SENSITIVE_CONFIRMATION)
+    if confirmed not in (None, True):
+        raise AcademicsError('ACADEMICS_INVALID_ARGUMENTS', SENSITIVE_CONFIRMATION)
+    if transport is None:
+        from .registrar import RegistrarTransport
+        transport = RegistrarTransport(owner)
+    reader = reader or AcademicsReader()
+    return reader.read(operation, semester=parameters.get('semester'),
+                       course=parameters.get('course'),
+                       scope=parameters.get('scope', 'COURSE' if parameters.get('course') else 'SEMESTER'),
+                       limit=parameters.get('limit', 200 if spec['sensitive'] else 50),
+                       explicit_sensitive=confirmed is True,
+                       purpose='USER_REQUESTED_GRADE_READ' if confirmed is True else None,
+                       transport=transport)

@@ -134,7 +134,9 @@ function pageResult(response,options={}) {
     httpStatus:response.statusCode,url:safeUrl(response.finalUrl),title:redact(title,secrets),
     authenticated:login?false:null,maintenance:response.statusCode===503&&/维护|maintenance/i.test(content),
     text:login?'学校要求登录或再次认证。':text.slice(offset,offset+limit),
-    totalCharacters:text.length,offset,nextOffset:offset+limit<text.length?offset+limit:null,links:login?[]:links };
+    totalCharacters:text.length,offset,nextOffset:offset+limit<text.length?offset+limit:null,links:login?[]:links,
+    // Internal adapters (registrar tables) parse markup; MCP callers never set it.
+    ...(options.html===true&&!login?{html:redact(body,secrets).slice(0,4*1024*1024)}:{}) };
 }
 
 async function downloadFile(client,account,input,destination,maxBytes) {

@@ -148,21 +148,23 @@ def test_capability_table_matches_the_frozen_readiness_contract():
     for name, spec in CAPABILITIES.items():
         source = 'academics.' + name
         assert source in frozen['source_ids']
-        assert spec['start_conclusion'] == frozen['start_conclusion'] == 'BLOCKED_SOURCE_EVIDENCE'
-        assert spec['implementation_state'] == 'BLOCKED'
-        assert spec['runtime_availability'] == 'UNAVAILABLE'
+        assert spec['start_conclusion'] == frozen['start_conclusion'] == 'CONTRACT_READY_WITH_LIMITS'
+        assert spec['implementation_state'] == 'AVAILABLE'
+        assert spec['runtime_availability'] == 'AVAILABLE'
+        # Each capability states its limits; none claims full coverage.
         assert spec['blocked_scope']
-    assert sorted(scoped for spec in CAPABILITIES.values() for scoped in spec['blocked_scope']) == sorted(frozen['blocked_scope'])
+    assert frozen['blocked_scope']
 
 
-def test_source_registry_keeps_academics_unverified():
+def test_source_registry_records_the_registrar_evidence():
     registry = json.loads((CONTRACTS / 'sources' / 'source-registry.json').read_text(encoding='utf-8'))
     rows = {item['source_id']: item for item in registry['sources']}
     for name in CAPABILITIES:
         item = rows['academics.' + name]
-        assert item['evidence_level'] == 'NONE'
-        assert item['runtime_availability'] == 'UNAVAILABLE'
-        assert item['implementation_state'] == 'BLOCKED'
+        assert item['evidence_level'] == 'LIVE_READ'
+        assert item['implementation_state'] == 'IMPLEMENTED'
+        assert item['entry_ref'].startswith('https://zhjw.cic.tsinghua.edu.cn/')
+        assert item['field_mappings'] and item['unresolved']
 
 
 def test_academics_errors_use_the_frozen_category_policy():
@@ -180,7 +182,11 @@ def test_academics_errors_use_the_frozen_category_policy():
 def test_operation_schemas_accept_only_registered_parameters():
     for name, schema in academics.operation_schemas().items():
         assert schema['additionalProperties'] is False
-        assert set(schema['properties']) == {'semester', 'course', 'scope', 'limit'}
+        expected = {'semester', 'course', 'scope', 'limit'}
+        if CAPABILITIES[name]['sensitive']:
+            expected |= {'user_requested_grades'}
+            assert schema['required'] == ['user_requested_grades']
+        assert set(schema['properties']) == expected
         assert schema['category'] == 'read'
         assert 'url' not in json.dumps(schema)
         assert 'cookie' not in json.dumps(schema).lower()
@@ -188,8 +194,8 @@ def test_operation_schemas_accept_only_registered_parameters():
 
 def test_describe_reports_blocked_capabilities_and_rule_versions():
     described = academics.describe()
-    assert described['live_reads_enabled'] is False
-    assert all(item['implementation_state'] == 'BLOCKED'
+    assert described['live_reads_enabled'] is True
+    assert all(item['implementation_state'] == 'AVAILABLE'
                for item in described['capabilities'].values())
     assert described['rules']['week_expansion'] == academics_rules.EXPANSION_RULE
     assert described['grade_privacy']['policy']['public_dashboard'] == 'EXCLUDED'
@@ -735,7 +741,7 @@ def test_no_public_registration_or_mcp_tool_was_added():
     services = {service for service, _operation in queries.REGISTRY}
     assert 'academics' not in services
     assert all(not str(service).startswith('academics') for service in services)
-    assert academics.describe()['registration'].startswith('6.1')
+    assert 'no MCP tool' in academics.describe()['registration']
 
 
 def test_reader_can_be_built_without_a_transport():

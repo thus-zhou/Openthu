@@ -61,16 +61,36 @@
     {
       "module": "4.1",
       "title": "个人课表、考试与成绩只读适配",
-      "capabilities": ["timetable", "exams", "course grades"],
-      "source_ids": ["academics.timetable", "academics.exams", "academics.grades"],
-      "start_conclusion": "BLOCKED_SOURCE_EVIDENCE",
+      "capabilities": [
+        "timetable",
+        "exams",
+        "course grades"
+      ],
+      "source_ids": [
+        "academics.timetable",
+        "academics.exams",
+        "academics.grades"
+      ],
+      "start_conclusion": "CONTRACT_READY_WITH_LIMITS",
       "contract_ready": true,
-      "allowed_now": ["course-v1", "grade-v1", "calendar-event-v1", "failure and unknown paths", "synthetic fixtures"],
-      "blocked_scope": ["production timetable adapter", "production exam adapter", "production course-grade adapter"],
-      "reason": "No verified source or field mapping exists for these three capabilities; the teaching calendar is explicitly not a substitute.",
-      "next_action": "Keep the models and failure paths; obtain sanitized local source evidence before implementing production reads.",
+      "allowed_now": [
+        "course-v1",
+        "grade-v1",
+        "calendar-event-v1",
+        "registrar timetable, exam and grade reads",
+        "failure and unknown paths",
+        "synthetic fixtures"
+      ],
+      "blocked_scope": [
+        "semesters other than the current one for timetable and exams",
+        "exams not arranged by the registrar",
+        "exam clock times and the student's own room when a sitting spans several rooms",
+        "grades not yet published"
+      ],
+      "reason": "The registrar personal timetable, exam list and all-grades pages were read live; field mappings are in the source registry.",
+      "next_action": "Keep the limits visible in results; re-check the page shapes when the registrar changes them.",
       "owner": "Hermes",
-      "checked_at": "2026-11-16"
+      "checked_at": "2026-12-10"
     },
     {
       "module": "4.2",

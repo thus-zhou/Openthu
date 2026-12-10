@@ -278,8 +278,16 @@ class BusinessFacade:
         if not operations and entries:
             # Registry-only services still expose their operations with the
             # public capability block, so a client never sees an empty shell.
+            schemas = {}
+            if service_id == 'academics':
+                from ..academics import operation_schemas
+                schemas = {name: {key: value for key, value in schema.items()
+                                  if key in ('type', 'properties', 'required', 'additionalProperties')}
+                           for name, schema in operation_schemas().items()}
             operations = [{'operation': entry.operation, 'category': 'read',
                            'pagination': 'local_snapshot', 'adapter_version': entry.adapter_version,
+                           **({'parameters_schema': schemas[entry.operation]}
+                              if entry.operation in schemas else {}),
                            'facade': by_operation[(entry.service_id, entry.operation)]}
                           for entry in entries if entry.kind == 'READ']
         capabilities = [entry.public() for entry in entries if entry.kind != 'READ']
@@ -314,10 +322,26 @@ class BusinessFacade:
                              and entry.operation == 'page')
         if not entry.executable:
             raise gap('FACADE_CAPABILITY_UNAVAILABLE', entry)
+        if service_id == 'academics':
+            # Facade-only service: no catalog entry, so no QueryEngine branch.
+            if cursor is not None:
+                raise CampusError('INVALID_CURSOR')
+            result = self._academics_query(operation, parameters)
+            return self._stamp(result, service_id, operation, 'READ', entry)
         result = self.owner.queries.query(service_id=service_id, operation=operation,
                                           parameters=parameters, cursor=cursor,
                                           page_size=page_size)
         return self._stamp(result, service_id, operation, 'READ', entry)
+
+    def _academics_query(self, operation, parameters):
+        from ..academics import AcademicsError, production_query
+        provider = self.academics
+        try:
+            if callable(provider):
+                return provider(operation, parameters)
+            return production_query(self.owner, operation, parameters)
+        except AcademicsError as error:
+            raise CampusError(error.code) from None
 
     def health(self, service_id: str | None = None) -> dict:
         """Report capability state without contacting any source.

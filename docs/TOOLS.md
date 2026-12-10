@@ -70,7 +70,7 @@ Python 导入路径 `thu_assistant`、`learn_assistant` 都保留；MCP 工具 s
 | `sports` | `scenes`、`availability`、`orders`、`order_detail`、`page`、`status` | 余量与报价不是预约或付款回执 |
 | `campus` | `page` | 校园入口页面读取；不提供单独的入口状态操作 |
 | `campusvisit`、`cloud`、`student`、`thos`、`visitors`、`webvpn`、`madmodel`、`library-catalog`、`library-databases`、`library-offcampus`、`library-rooms`、`library-search`、`library-seat` | `page`、`status` | 页面与状态读取；HTTP 200 不等于登录成功 |
-| `academics` | `timetable`、`exams`、`grades` | 全部 `BLOCKED_SOURCE_EVIDENCE`，当前不读取 |
+| `academics` | `timetable`、`exams`、`grades` | 教务处页面经 WebVPN 只读；课表与考试仅本学期，考试只含教务处安排的；`grades` 必须带 `user_requested_grades=true`，`semester` 可为 `ALL` |
 
 ### 3.2 本地派生
 
