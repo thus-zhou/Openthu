@@ -212,7 +212,7 @@ async function downloadFile(client,account,input,destination,maxBytes) {
 
 async function read(client, url, account, authenticate = true) {
   assertReadUrl(url);
-  let response = await auth.requestWithRedirects({url,timeout:20000},client.jar);
+  let response = await auth.requestWithRedirects({url,timeout:20000,rewriteRedirect:tunnelRedirect},client.jar);
   if (authenticate && new URL(response.finalUrl).hostname === 'id.tsinghua.edu.cn' && /sm2publicKey/.test(response.body)) {
     if (!account) throw fail('ACCOUNT_CREDENTIALS_UNAVAILABLE');
     if(activeControl.identityAttempted)throw fail('AUTH_RECOVERY_EXHAUSTED');
@@ -222,7 +222,7 @@ async function read(client, url, account, authenticate = true) {
       ()=>{throw fail('TWO_FACTOR_REQUIRED');},response));
     let target = logged.redirectUrl;
     if (new URL(target).protocol === 'http:') target = httpHop(client,target);
-    response = await auth.requestWithRedirects({url:target,timeout:20000},client.jar);
+    response = await auth.requestWithRedirects({url:target,timeout:20000,rewriteRedirect:tunnelRedirect},client.jar);
   }
   // Some campus CAS callbacks return a 200 page with a scripted/meta redirect.
   for (let n=0;n<3;n++) {
@@ -234,7 +234,7 @@ async function read(client, url, account, authenticate = true) {
     let next=new URL(decodeHtml(m[1]),response.finalUrl).href;
     if(new URL(next).protocol==='http:')next=httpHop(client,next);
     assertReadUrl(next);
-    response=await auth.requestWithRedirects({url:next,timeout:20000},client.jar);
+    response=await auth.requestWithRedirects({url:next,timeout:20000,rewriteRedirect:tunnelRedirect},client.jar);
   }
   collectSecrets(client.jar,account);
   return response;
@@ -243,6 +243,12 @@ async function read(client, url, account, authenticate = true) {
 // An http-only campus host is reached through the WebVPN /http/ tunnel (the
 // session the portal roam already holds); lbredirect stays only as the
 // fallback for a target the tunnel helper refuses.
+// Redirect hook for page reads: an http campus Location (the registrar and
+// course-selection sites send absolute http URLs) stays inside the tunnel.
+function tunnelRedirect(url){
+  try{const u=new URL(url);if(u.protocol==='http:')return toHttpTunnel(url);}catch{}
+  return url;
+}
 function httpHop(client,url){
   try{return toHttpTunnel(url);}catch{return client.toLbRedirectUrl(url);}
 }
