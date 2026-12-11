@@ -111,7 +111,8 @@
       "test_files": [
         "tests/test_session_gateway.py",
         "tests/test_gateway_bridge.py",
-        "tests/test_campus.py"
+        "tests/test_campus.py",
+        "tests/test_keepalive.py"
       ],
       "features": [
         {

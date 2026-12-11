@@ -73,6 +73,7 @@ MODULE_BY_FILE = {
     "tests/test_batch8_integration.py": "batch-8",
     "tests/test_calendar_export.py": "5.4",
     "tests/test_campus.py": "3.1",
+    "tests/test_keepalive.py": "3.1",
     "tests/test_cli.py": "6.1",
     "tests/test_configuration.py": "2.1",
     "tests/test_dev_diagnostics.py": "2.1",

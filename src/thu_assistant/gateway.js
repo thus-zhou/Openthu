@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { createRequire } = require('node:module');
 const { validateUrl, assertReadUrl, toTunnel,toHttpTunnel, safeUrl, redact, sanitizeJson } = require('./security');
 const { createSecureCrypto, resolveCryptoConfig } = require('./crypto-bridge');
-const { signInHop } = require('./campus-hosts');
+const { signInHop, targetPath } = require('./campus-hosts');
 // The complete install ships the Windows helper and the pinned upstream proxy
 // inside this package; a source checkout keeps them at the repository root.
 // Pick the first location that exists instead of assuming one directory depth.
@@ -317,6 +317,40 @@ async function cardRead(client,account,command){
   throw fail('CARD_OPERATION_UNKNOWN');
 }
 
+// Keepalive: touch each site with the stored cookies so its idle timer
+// restarts.  It never submits the password: reads run with authenticate=false,
+// so an expired unified-auth session is reported, not recovered.  A still-valid
+// id.tsinghua session may reissue a ticket on its own through the redirects.
+// Course selection (zhjwxk) is not here: its entry xklogin.do always sends the
+// browser to its own unified-auth password form, so it cannot be touched
+// without submitting the password.  The WebVPN session it runs inside is kept
+// warm by the info read.
+const KEEPALIVE_TARGETS=Object.freeze([
+  Object.freeze({id:'info',url:'https://info.tsinghua.edu.cn/f/info/gxfw_fg/common/index',webvpn:true}),
+]);
+function keepaliveState(response){
+  if(response.statusCode===503&&/维护|maintenance/i.test(String(response.body||'')))return 'MAINTENANCE';
+  const state=authenticationState(response,'https://info.tsinghua.edu.cn').authentication_state;
+  return state==='AUTHENTICATED'?'ALIVE':['LOGIN_REQUIRED','EXPIRED'].includes(state)?'LOGIN_REQUIRED':
+    response.statusCode>=200&&response.statusCode<300?'TOUCHED_UNVERIFIED':'HTTP_ERROR';
+}
+async function keepalive(client,account){
+  const rows=[];
+  for(const target of KEEPALIVE_TARGETS){
+    activeControl.signal?.throwIfAborted();
+    try{
+      const url=target.webvpn?toTunnel(target.url):toHttpTunnel(target.url);
+      const response=await read(client,url,account,false);
+      rows.push({id:target.id,state:keepaliveState(response),http_status:response.statusCode,
+        final_path:targetPath(response.finalUrl).slice(0,120)});
+    }catch(error){
+      if(error?.name==='AbortError'||activeControl.signal?.aborted)throw error;
+      rows.push({id:target.id,state:'ERROR',error:errorRecord(error).code});
+    }
+  }
+  return rows;
+}
+
 async function ensureInfo(client,account) {
   if(!account)throw fail('ACCOUNT_CREDENTIALS_UNAVAILABLE');
   await withAuthentication(()=>client.ensureWebVpnSession(account.username,account.password,account.fingerPrint,()=>{throw fail('TWO_FACTOR_REQUIRED');}));
@@ -496,6 +530,8 @@ async function main(command,control={}) {
       if(response.type==='upstream-error'&&response.status===403)throw fail('MODEL_FORBIDDEN');
       if(!['stream','completion'].includes(response.type)||!output.trim())throw fail('MODEL_'+response.type.toUpperCase().replace(/-/g,'_'));
       result={status:'GENERATION_VERIFIED',model:command.model||config.model,content:redact(output,secrets),usage:response.usage||null,authentication_state:'AUTHENTICATED',refreshed};
+    } else if(command.command==='keepalive') {
+      result={status:'KEEPALIVE_CHECKED',checked_at:new Date().toISOString(),targets:await keepalive(client,account)};
     } else if(command.command==='card') {
       result=await cardRead(client,account,command);
     } else if(['read','browser_state'].includes(command.command)) {
