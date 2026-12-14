@@ -41,13 +41,13 @@ Python 导入路径 `thu_assistant`、`learn_assistant` 都保留；MCP 工具 s
 | 13 | `prepare_service_action` | 生成办理预览与加密计划 | `library.create_seat_reservation`、`library.create_room_reservation`、`library.cancel_reservation`、`library.renew_loan`、`sports.create_reservation`、`sports.cancel_reservation` |
 | 14 | `execute_service_action` | 执行当次授权的计划 | 同上；`learn.submit_assignment` 被阻塞，`renew_loan` 只移交官方页面 |
 | 15 | `get_action_result` | 核对事务状态，不重发 | 全部办理操作 |
-| 16 | `read_page` | 读取清华 HTTPS 页面或 JSON | `*.page` |
+| 16 | `read_page` | 读取清华 HTTPS 页面或 JSON；也读取校外公开 HTTPS 网页 | `*.page` |
 | 17 | `download_campus_file` | 下载指定 HTTPS 文件 | 本地文件写入；拒绝覆盖与凭据目录 |
 | 18 | `get_service_status` | 读取服务入口实际状态 | `*.status` |
 | 19 | `list_models` | 学校模型目录与能力标注 | 模型目录；标注不等于可生成 |
 | 20 | `get_todos` | 未来七天作业、借阅、预约汇总 | 门面 `get_todos`；本地日程的另一入口 |
 | 21 | `model_chat` | 文本对话；可选 `images` 媒体引用 | 模型请求；图片输入当前 `MODEL_IMAGE_INPUT_UNAVAILABLE` |
-| 22 | `browser_open` | 打开受控浏览器 | 浏览器宿主；不代表提交成功 |
+| 22 | `browser_open` | 打开受控浏览器；校外站不带清华会话，`cnki` 走机构登录 | 浏览器宿主；不代表提交成功 |
 | 23 | `browser_snapshot` | 读取 iframe 正文与控件 | 浏览器宿主 |
 | 24 | `browser_scroll` | 滚动并加载后续内容 | 浏览器宿主 |
 | 25 | `browser_fill` | 填写普通字段，不提交 | 浏览器宿主；密码与验证码走官方流程 |

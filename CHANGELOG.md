@@ -6,6 +6,9 @@
 
 ### 用户可见变化
 
+- `browser_open` 与 `read_page` 可打开任意校外公开 HTTPS 网站；普通校外站使用空白会话，不带清华 Cookie，也不触发登录。`service_id=cnki` 经清华机构登录进入知网：密码只提交给 `id.tsinghua.edu.cn`。知网检索站拒绝无窗口浏览器，因此总是打开可见窗口。校外页面可检索、阅读，不提交表单，也不下载文件。
+- 校外会话的所有连接都经过本机过滤代理：只允许到公网 443 端口的加密连接，中途跳转、WebSocket、WebRTC 或指向内网的域名都不能到达本机与内网；明文 HTTP 一律改为 HTTPS，因此只支持 HTTP 的校外站打不开。登录期间只能连接该站点与统一认证，登录完成后清华 Cookie 即从该浏览器清除。
+- 新增 `openthu keepalive`：保持 info 与网络学堂会话，`--relogin` 在掉线时限次重登；`scripts/keepalive_task.ps1` 注册 Windows 计划任务。
 - 新增学业结构化查询 `query_service(academics, timetable|exams|grades)`：读取教务处一级课表、考试安排（按本人课表筛选，只含教务处安排的考试）与全部成绩；成绩必须带 `user_requested_grades=true`，`semester` 可为 `ALL`。网络学堂学期列表带官方起止日期。
 - 新增只读服务 `life`：校内新闻（`news`）、宿舍电费（`electricity`）、校园网在线设备与流量（`network`）、校园卡余额与流水（`card_balance`、`card_transactions`）、清华云盘资料库与目录（`cloud_libraries`、`cloud_files`）。校园卡只开放三个只读接口，充值、挂失、改限额、改密码没有入口。
 - 网络学堂 CSRF 令牌过期而会话仍有效时，自动从首页换新令牌重试，不再每次报 403；登录后与页内跳转到 HTTP 站点时改走 WebVPN 隧道。

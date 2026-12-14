@@ -16,6 +16,7 @@ from . import __version__
 from .bridge import CampusError, gateway, close_gateway, request_control
 from . import catalog
 from . import source_state
+from . import external
 from .browser import BrowserManager
 from .actions import ActionEngine
 from .facade import BusinessFacade, FacadeError
@@ -48,7 +49,7 @@ TOOLS=[t for t in LEARN_TOOLS if t['name'] not in ('login','get_login_status')]+
     tool('execute_service_action','执行具体授权的计划。authorization 仅记录说明，还须可信宿主授权证据和站点契约；未知结果只核对，禁止自动重发。',
          {'plan_id':S,'authorization':{**S,'minLength':8}},('plan_id','authorization')),
     tool('get_action_result','恢复读取加密事务状态；有站点适配器时核对远端记录，不重新提交。',{'operation_id':S},('operation_id',)),
-    tool('read_page','读取指定服务或任意清华 HTTPS 子域名网页/JSON；自动处理官方 SSO；动态网页使用 browser_open。只读，不调用提交/取消等地址。',
+    tool('read_page','读取指定服务、任意清华 HTTPS 子域名网页/JSON，或校外公开 HTTPS 网页（知网自动走清华机构登录，其他校外站不带清华会话）；自动处理官方 SSO；动态网页使用 browser_open。只读，不调用提交/取消等地址。',
          {**TARGET,'authenticate':B,'offset':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':100000},'json_pointer':{'type':'string','maxLength':2000},'page_size':{'type':'integer','minimum':1,'maximum':200},'cursor':CURSOR}),
     tool('download_campus_file','按用户明确请求下载清华 HTTPS 域名文件到指定绝对文件路径；拒绝覆盖、登录页伪装和凭据目录，记录真实字节与 SHA256。',
          {'url':S,'destination':S,'max_bytes':{'type':'integer','minimum':1024,'maximum':1073741824}},('url','destination')),
@@ -56,7 +57,7 @@ TOOLS=[t for t in LEARN_TOOLS if t['name'] not in ('login','get_login_status')]+
     tool('list_models','读取学校官方模型目录和能力标注；目录不批量生成探测，历史目录明确标时。',{'refresh':B}),
     tool('get_todos','按规则汇总未来七天作业、借阅与已有图书馆预约，含未完成逾期项；学业考试/课表为可选来源，默认阻塞并返回 ADAPTER_REQUIRED。保留每个来源的失败、读取范围和时间，最多200项一页。默认实时重查，不创建提醒或预约。',todos.PROPERTIES),
     tool('model_chat','调用学校模型。prompt/messages 二选一；仅发送指定文本与资料，返回用量和来源映射；支持标准 MCP 取消。',models.PROPERTIES),
-    tool('browser_open','用已加密保存的清华会话打开独立浏览器，支持动态网页、子系统及预约表单；仅代表页面观察，不代表提交成功。',
+    tool('browser_open','用已加密保存的清华会话打开独立浏览器，支持动态网页、子系统及预约表单；也可打开校外 HTTPS 网站，service_id=cnki 用清华机构身份进入知网（不下载全文）；仅代表页面观察，不代表提交成功。',
          {**TARGET,'visible':B}),
     tool('browser_snapshot','读取当前浏览器各清华域 iframe 的正文、控件和新快照编号；支持长文本分段，屏蔽认证秘密。',
          {'session_id':S,'offset':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':100000}},('session_id',)),
@@ -161,6 +162,9 @@ class CampusAssistant:
         if name=='get_action_result':return self.facade.result(**args)
         if name=='list_services':return catalog.list_services(**args)
         if name=='refresh_service_directory':return catalog.refresh_directory()
+        if name=='read_page' and external.resolve(args.get('service_id'),args.get('url')):
+            target=external.resolve(args.get('service_id'),args.get('url'))[1]
+            return self.browsers.read_external(target,offset=args.get('offset',0),limit=args.get('limit',24000))
         if name in ('read_page','get_service_status'):
             return self.queries.read_page(args,operation='status' if name=='get_service_status' else 'page')
         if name=='list_models':return self.bridge('models',**args)
