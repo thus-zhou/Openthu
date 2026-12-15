@@ -11,6 +11,7 @@
 - [用户手册](docs/USER_GUIDE.md)：安装、认证、只读查询、看板、日程、资料中心、图片输入与授权办理。
 - [能力与验证状态](docs/CAPABILITIES.md)：按登记操作分列代码、环境、协议与真实业务证据。
 - [MCP 工具与登记操作](docs/TOOLS.md)：29 个工具、旧别名和新操作的对照。
+- [接入任意本机 agent](docs/CONNECT_AGENTS.md)：只填一个启动命令，Claude Code、Codex、Cursor、DeepSeek Harness 等都能用。
 
 ## 快速开始
 

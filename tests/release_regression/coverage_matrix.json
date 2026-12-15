@@ -114,7 +114,8 @@
         "tests/test_campus.py",
         "tests/test_keepalive.py",
         "tests/test_external.py",
-        "tests/test_netguard.py"
+        "tests/test_netguard.py",
+        "tests/test_mcp_compat.py"
       ],
       "features": [
         {

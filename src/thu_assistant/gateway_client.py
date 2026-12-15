@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -94,7 +95,7 @@ def gateway_environment(env: dict[str, str] | None = None) -> dict[str, str]:
         result["THU_SECURE_BACKEND"] = backend
 
     python = source.get("OPENTHU_PYTHON") or source.get("THU_PYTHON") or sys.executable
-    node = source.get("OPENTHU_NODE") or source.get("THU_NODE") or "node"
+    node = source.get("OPENTHU_NODE") or source.get("THU_NODE") or find_node(source)
     result["OPENTHU_PYTHON"] = str(python)
     result["THU_PYTHON"] = str(python)
     result["OPENTHU_NODE"] = str(node)
@@ -124,6 +125,25 @@ def gateway_environment(env: dict[str, str] | None = None) -> dict[str, str]:
         if vendor.available and vendor.path is not None:
             result["THU_MADMODEL_DIR"] = str(vendor.path.parent)
     return result
+
+
+def find_node(source=os.environ):
+    """Node.js on PATH, else in a usual install folder.
+
+    Desktop agents are often started with a shorter PATH than a terminal, so
+    one that never configured Openthu can still start the gateway.
+    """
+    found = shutil.which("node", path=source.get("PATH") or source.get("Path"))
+    if found or os.name != "nt":
+        return found or "node"
+    folders = [source.get("NVM_SYMLINK"), "C:\\nvm4w\\nodejs", source.get("ProgramFiles") and Path(source["ProgramFiles"]) / "nodejs",
+               source.get("LOCALAPPDATA") and Path(source["LOCALAPPDATA"]) / "Programs" / "nodejs",
+               source.get("APPDATA") and Path(source["APPDATA"]) / "nvm" / "current"]
+    for folder in filter(None, folders):
+        candidate = Path(folder) / "node.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return "node"
 
 
 _control = ContextVar('gateway_control', default=(None, None))

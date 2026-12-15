@@ -6,6 +6,7 @@
 
 ### 用户可见变化
 
+- MCP 服务可直接接入任意本机 agent：只需启动 `openthu-mcp`，无需环境变量；应答 `ping`，按客户端协商协议版本（2024-11-05 至 2025-06-18），握手说明写明登录、查询、知网与写操作规则。`model_chat` 的参数 schema 去掉 `oneOf`，以兼容不支持它的函数调用接口；`prompt` 与 `messages` 二选一仍在执行时检查。接入方法见 [docs/CONNECT_AGENTS.md](docs/CONNECT_AGENTS.md)。
 - `browser_open` 与 `read_page` 可打开任意校外公开 HTTPS 网站；普通校外站使用空白会话，不带清华 Cookie，也不触发登录。`service_id=cnki` 经清华机构登录进入知网：密码只提交给 `id.tsinghua.edu.cn`。知网检索站拒绝无窗口浏览器，因此总是打开可见窗口。校外页面可检索、阅读，不提交表单，也不下载文件。
 - 校外会话的所有连接都经过本机过滤代理：只允许到公网 443 端口的加密连接，中途跳转、WebSocket、WebRTC 或指向内网的域名都不能到达本机与内网；明文 HTTP 一律改为 HTTPS，因此只支持 HTTP 的校外站打不开。登录期间只能连接该站点与统一认证，登录完成后清华 Cookie 即从该浏览器清除。
 - 新增 `openthu keepalive`：保持 info 与网络学堂会话，`--relogin` 在掉线时限次重登；`scripts/keepalive_task.ps1` 注册 Windows 计划任务。
