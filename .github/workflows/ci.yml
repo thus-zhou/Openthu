@@ -32,6 +32,12 @@ jobs:
           # Batch 8 proves every module delivery commit is an ancestor of the
           # candidate; a depth-1 checkout cannot resolve those objects.
           fetch-depth: 0
+      # A squash merge's reviewed head only survives on refs/pull/<n>/head once
+      # its branch is deleted, and fetch-depth: 0 fetches branches and tags,
+      # not pull-request refs.  Without them the squash-provenance case skips
+      # and the regression report gate counts that skip as unexplained.
+      - name: Fetch reviewed pull-request heads
+        run: git fetch --no-tags origin "+refs/pull/*/head:refs/remotes/origin/pr/*"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: ${{ matrix.python-version }}
