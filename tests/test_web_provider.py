@@ -163,7 +163,7 @@ def test_web_provider_parses_courses_assignments_files_and_download():
 
     courses = provider.list_courses()
     assert courses[0].id == "course-real-1"
-    assert courses[0].name == "工程地质"
+    assert courses[0].name == "示例课程"
 
     assignments = provider.list_assignments(course_id="course-real-1")
     assert {item.id for item in assignments} == {"student-hw-1", "student-hw-2"}
@@ -172,12 +172,12 @@ def test_web_provider_parses_courses_assignments_files_and_download():
     assert submitted.base_id == "base-hw-2"
 
     detail = provider.get_assignment("student-hw-1")
-    assert "边坡稳定性" in detail.instructions
+    assert "示例作业" in detail.instructions
     assert detail.late_submission_deadline is not None
 
     files = provider.list_course_files(course_id="course-real-1")
     assert files[0].id == "remote-file-1"
-    assert files[0].relative_path == "课件/工程地质绪论.pdf"
+    assert files[0].relative_path == "课件/示例课程绪论.pdf"
     assert provider.download_file("remote-file-1").startswith(b"%PDF")
     assert all(call[2]["verify"] is True for call in transport.calls)
 
