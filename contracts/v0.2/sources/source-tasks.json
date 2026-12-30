@@ -16,10 +16,11 @@
       "module": "4.1",
       "source_ids": ["academics.timetable"],
       "owner": "Hermes / local evidence owner",
-      "status": "BLOCKED",
-      "checked_at": "2026-11-16",
+      "status": "LIMITED",
+      "checked_at": "2026-12-10",
       "question": "Which official source exposes a student's personal timetable with a stable term, course, week-pattern, room and occurrence identity?",
       "known_evidence": [
+        "2026-12-10: the registrar 一级课表 page (portal3rd.do?m=bks_yjkbSearch) was read live; see source-registry academics.timetable.",
         "The registrar teaching calendar via Learn SSO returns nq/kssj/jssj/nr/dd/fl rows.",
         "The same adapter explicitly says its scope is a selected registrar teaching calendar and not all teaching or exam arrangements."
       ],
@@ -49,10 +50,11 @@
       "module": "4.1",
       "source_ids": ["academics.exams"],
       "owner": "Hermes / local evidence owner",
-      "status": "BLOCKED",
-      "checked_at": "2026-11-16",
+      "status": "LIMITED",
+      "checked_at": "2026-12-10",
       "question": "Which official source exposes exam session, date, time, room, seat and release state for the current student?",
       "known_evidence": [
+        "2026-12-10: the registrar 考试安排 page (jxmh.do?m=bks_ksSearch) was read live; it covers registrar-arranged exams only.",
         "The registrar teaching calendar is explicitly not a complete exam source.",
         "No exam parser, endpoint or fixture exists in the repository."
       ],
@@ -82,10 +84,11 @@
       "module": "4.1",
       "source_ids": ["academics.grades"],
       "owner": "Hermes / local evidence owner",
-      "status": "BLOCKED",
-      "checked_at": "2026-11-16",
+      "status": "LIMITED",
+      "checked_at": "2026-12-10",
       "question": "Which official source exposes course grades with semester, course identity, grade scale, credits and publication state?",
       "known_evidence": [
+        "2026-12-10: the registrar 全部成绩 page (cj.cjCjbAll.do?m=bks_yxkccj) was read live; see source-registry academics.grades.",
         "Assignment grade fields exist in the Learn read adapter, but they are assignment-level and not course grades.",
         "No course-grade endpoint, parser or schema instance exists."
       ],

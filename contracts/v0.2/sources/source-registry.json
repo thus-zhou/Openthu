@@ -837,29 +837,95 @@
       "service": "academics",
       "operation": "timetable",
       "service_domain": "LEARN",
-      "access": "PLANNED_UNVERIFIED",
-      "source_kind": "PLANNED_UNVERIFIED",
-      "adapter_version": "NONE",
-      "implementation_state": "BLOCKED",
-      "runtime_availability": "UNAVAILABLE",
-      "evidence_level": "NONE",
-      "checked_at": "2026-11-16",
-      "version_note": "No verified personal timetable source. The existing registrar teaching calendar is explicitly not a complete timetable.",
-      "entry_ref": null,
-      "code_refs": ["src/learn_assistant/providers/learn_read.py:234-269"],
+      "access": "AUTHENTICATED_ENTRY",
+      "source_kind": "OFFICIAL_FRONTEND_HTML",
+      "adapter_version": "registrar-read-v1",
+      "implementation_state": "IMPLEMENTED",
+      "runtime_availability": "LIMITED",
+      "evidence_level": "LIVE_READ",
+      "checked_at": "2026-12-10",
+      "version_note": "Registrar 一级课表 (portal3rd.do?m=bks_yjkbSearch) over WebVPN after info portal roaming; each weekly entry is one script block filling cell a<period>_<weekday>. Current semester only.",
+      "entry_ref": "https://zhjw.cic.tsinghua.edu.cn/portal3rd.do?m=bks_yjkbSearch",
+      "code_refs": [
+        "src/thu_assistant/academics/registrar.py"
+      ],
       "pagination": {
-        "kind": "UNKNOWN",
+        "kind": "FULL_LIST",
         "page_parameter": null,
         "offset_parameter": null,
         "page_size_parameter": null,
         "total_field": null,
         "next_field": null,
-        "max_pages": null,
-        "notes": "No source endpoint or term/week/course identifier mapping is verified."
+        "max_pages": 1,
+        "notes": "One page lists every weekly entry of the current semester."
       },
-      "field_mappings": [],
-      "errors": ["SOURCE_EVIDENCE_MISSING"],
-      "unresolved": ["Term and course identifiers are unknown.", "Week pattern, location and occurrence identity are unknown.", "The registrar calendar must not be used as a personal timetable."],
+      "field_mappings": [
+        {
+          "raw_field": "getElementById('a<period>_<weekday>')",
+          "canonical_field": null,
+          "transform": "integers 1-7 and 1-6",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "The cell id is the only weekday/period source."
+        },
+        {
+          "raw_field": "p_id=<teacher>;<course number>",
+          "canonical_field": null,
+          "transform": "second component",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Course number; part of the entry id."
+        },
+        {
+          "raw_field": "span text",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Course title."
+        },
+        {
+          "raw_field": "strHTML1 teacher",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "First non-attribute, non-week part."
+        },
+        {
+          "raw_field": "strHTML1 week text",
+          "canonical_field": null,
+          "transform": "全周/前八周/后八周/单周/双周/第a-b周",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Unknown text keeps no weeks and warns WEEK_TEXT_UNRECOGNISED."
+        },
+        {
+          "raw_field": "strHTML1 room",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Last part."
+        },
+        {
+          "raw_field": "strHTML1 必修/限选/任选",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Course attribute."
+        }
+      ],
+      "errors": [
+        "ACADEMICS_AUTH_REQUIRED",
+        "ACADEMICS_SOURCE_UNAVAILABLE",
+        "ACADEMICS_SOURCE_SHAPE_CHANGED"
+      ],
+      "unresolved": [
+        "Clock times come from the published Tsinghua period table, not the page.",
+        "Other semesters are not offered by this page."
+      ],
       "write_side_effects": "NONE",
       "raw_payload_included": false,
       "synthetic": false
@@ -870,29 +936,95 @@
       "service": "academics",
       "operation": "exams",
       "service_domain": "LEARN",
-      "access": "PLANNED_UNVERIFIED",
-      "source_kind": "PLANNED_UNVERIFIED",
-      "adapter_version": "NONE",
-      "implementation_state": "BLOCKED",
-      "runtime_availability": "UNAVAILABLE",
-      "evidence_level": "NONE",
-      "checked_at": "2026-11-16",
-      "version_note": "No verified exam schedule source. The registrar teaching calendar does not cover all exam arrangements.",
-      "entry_ref": null,
-      "code_refs": ["src/learn_assistant/providers/learn_read.py:268-269"],
+      "access": "AUTHENTICATED_ENTRY",
+      "source_kind": "OFFICIAL_FRONTEND_HTML",
+      "adapter_version": "registrar-read-v1",
+      "implementation_state": "IMPLEMENTED",
+      "runtime_availability": "LIMITED",
+      "evidence_level": "LIVE_READ",
+      "checked_at": "2026-12-10",
+      "version_note": "Registrar 考试安排 (jxmh.do?m=bks_ksSearch): the school-wide list of registrar-arranged exams for the term, filtered to the student's timetable courses by course number and teacher.",
+      "entry_ref": "https://zhjw.cic.tsinghua.edu.cn/jxmh.do?m=bks_ksSearch",
+      "code_refs": [
+        "src/thu_assistant/academics/registrar.py"
+      ],
       "pagination": {
-        "kind": "UNKNOWN",
+        "kind": "FULL_LIST",
         "page_parameter": null,
         "offset_parameter": null,
         "page_size_parameter": null,
         "total_field": null,
         "next_field": null,
-        "max_pages": null,
-        "notes": "No exam endpoint, identifier or result shape is verified."
+        "max_pages": 1,
+        "notes": "One page lists the whole term; coverage is registrar-arranged exams only."
       },
-      "field_mappings": [],
-      "errors": ["SOURCE_EVIDENCE_MISSING"],
-      "unresolved": ["Exam session, seat, room, date precision and release state are unknown.", "Do not infer exams from the teaching calendar."],
+      "field_mappings": [
+        {
+          "raw_field": "课程号",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Join key to the timetable."
+        },
+        {
+          "raw_field": "课序号",
+          "canonical_field": null,
+          "transform": "plain text list",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Several sections of one course may share a sitting."
+        },
+        {
+          "raw_field": "课程名",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Course title."
+        },
+        {
+          "raw_field": "教师",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Used to pick the student's section."
+        },
+        {
+          "raw_field": "考试日期",
+          "canonical_field": null,
+          "transform": "MM.DD + weekday + 上午/下午/晚上; year from the semester",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Date precision only; no clock time."
+        },
+        {
+          "raw_field": "考场",
+          "canonical_field": null,
+          "transform": "plain text list",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Several rooms are joined and warned EXAM_ROOM_UNRESOLVED."
+        },
+        {
+          "raw_field": "开课系",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Offering department."
+        }
+      ],
+      "errors": [
+        "ACADEMICS_AUTH_REQUIRED",
+        "ACADEMICS_SOURCE_UNAVAILABLE",
+        "ACADEMICS_SOURCE_SHAPE_CHANGED"
+      ],
+      "unresolved": [
+        "In-class and department-run exams are not on this page.",
+        "Seat numbers are not published here."
+      ],
       "write_side_effects": "NONE",
       "raw_payload_included": false,
       "synthetic": false
@@ -903,29 +1035,94 @@
       "service": "academics",
       "operation": "grades",
       "service_domain": "LEARN",
-      "access": "PLANNED_UNVERIFIED",
-      "source_kind": "PLANNED_UNVERIFIED",
-      "adapter_version": "NONE",
-      "implementation_state": "BLOCKED",
-      "runtime_availability": "UNAVAILABLE",
-      "evidence_level": "NONE",
-      "checked_at": "2026-11-16",
-      "version_note": "No verified course-grade source. Assignment grade fields in the read adapter are not course grades.",
-      "entry_ref": null,
-      "code_refs": ["src/learn_assistant/models.py:28-54"],
+      "access": "AUTHENTICATED_ENTRY",
+      "source_kind": "OFFICIAL_FRONTEND_HTML",
+      "adapter_version": "registrar-read-v1",
+      "implementation_state": "IMPLEMENTED",
+      "runtime_availability": "LIMITED",
+      "evidence_level": "LIVE_READ",
+      "checked_at": "2026-12-10",
+      "version_note": "Registrar 全部成绩 (cj.cjCjbAll.do?m=bks_yxkccj): every graded course of the student. Sensitive: read only on an explicit user request.",
+      "entry_ref": "https://zhjw.cic.tsinghua.edu.cn/cj.cjCjbAll.do?m=bks_yxkccj",
+      "code_refs": [
+        "src/thu_assistant/academics/registrar.py"
+      ],
       "pagination": {
-        "kind": "UNKNOWN",
+        "kind": "FULL_LIST",
         "page_parameter": null,
         "offset_parameter": null,
         "page_size_parameter": null,
         "total_field": null,
         "next_field": null,
-        "max_pages": null,
-        "notes": "No grade endpoint, term scope or publication state is verified."
+        "max_pages": 1,
+        "notes": "One page lists all terms."
       },
-      "field_mappings": [],
-      "errors": ["SOURCE_EVIDENCE_MISSING"],
-      "unresolved": ["Course-grade identity and publication semantics are unknown.", "A missing grade must not become zero.", "Assignment grades are not course grades."],
+      "field_mappings": [
+        {
+          "raw_field": "课程号/课序号",
+          "canonical_field": "grade.source_record_id",
+          "transform": "semester:course number:index",
+          "required": true,
+          "disposition": "DERIVED",
+          "note": "Stable per term and section."
+        },
+        {
+          "raw_field": "课程名",
+          "canonical_field": null,
+          "transform": "plain text",
+          "required": true,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Course title."
+        },
+        {
+          "raw_field": "学分",
+          "canonical_field": "grade.credits",
+          "transform": "number",
+          "required": false,
+          "disposition": "MAPPED",
+          "note": "Credits."
+        },
+        {
+          "raw_field": "成绩",
+          "canonical_field": "grade.grade_value",
+          "transform": "number→numeric_100; A+..F→grade_level; P/F without points→pass_fail; other text kept",
+          "required": true,
+          "disposition": "MAPPED",
+          "note": "A blank grade stays unpublished, never zero."
+        },
+        {
+          "raw_field": "绩点",
+          "canonical_field": null,
+          "transform": "number",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "Grade points; N/A stays empty."
+        },
+        {
+          "raw_field": "课程属性",
+          "canonical_field": null,
+          "transform": "first word; script text removed",
+          "required": false,
+          "disposition": "RETAINED_SOURCE_ONLY",
+          "note": "必修/限选/任选."
+        },
+        {
+          "raw_field": "学年学期",
+          "canonical_field": "grade.semester_id",
+          "transform": "plain text",
+          "required": true,
+          "disposition": "MAPPED",
+          "note": "Term of the grade."
+        }
+      ],
+      "errors": [
+        "ACADEMICS_AUTH_REQUIRED",
+        "ACADEMICS_SOURCE_UNAVAILABLE",
+        "ACADEMICS_SOURCE_SHAPE_CHANGED"
+      ],
+      "unresolved": [
+        "Grades not yet released to the transcript page are absent."
+      ],
       "write_side_effects": "NONE",
       "raw_payload_included": false,
       "synthetic": false

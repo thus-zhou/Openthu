@@ -304,19 +304,29 @@ def _module_entries(providers: Providers, env) -> tuple[list[Registration], list
                 reason='SUBMISSION_PROVIDER_UNAVAILABLE', entry='prepare_service_action',
                 authorization='TRUSTED_HOST_AUTHORIZATION', evidence='NO_PROVIDER',
             ))
-    # 4.1 academic reads: three capabilities, all blocked source evidence.
+    # 4.1 academic reads: registrar timetable, exams and grades.  A capability
+    # is executable only when its spec says the production adapter is there.
     try:
         from .. import academics
+        from ..academics import registrar
         report = academics.capability_report()
+        notes = {
+            'timetable': '本学期个人课表（教务处一级课表）。',
+            'exams': '本学期由教务处安排的考试（不含课内或院系自行安排的考试），时间精确到上/下午/晚上。',
+            'grades': '课程成绩属敏感信息：仅在用户本次明确要求时传 user_requested_grades=true 读取。',
+        }
         for name, spec in (report.get('capabilities') or {}).items():
             operation = str(spec.get('operation') or name)
+            available = spec.get('implementation_state') == 'AVAILABLE'
             entries.append(Registration(
                 service_id='academics', operation=operation, kind='READ', owner='4.1',
-                adapter_version=str(report.get('version') or 'academic-enablement-v1'),
-                state='BLOCKED', reason=str(spec.get('start_conclusion') or 'BLOCKED_SOURCE_EVIDENCE'),
-                entry='get_todos' if operation in ('exams', 'timetable') else 'query_service',
-                evidence='BLOCKED_SOURCE_EVIDENCE', executable=False, prepare_allowed=False,
-                note='个人课表、考试、成绩生产来源未取得；未选择能力时不会读取。',
+                adapter_version=registrar.VERSION if available else str(report.get('version') or 'academic-enablement-v1'),
+                state='AVAILABLE' if available else 'BLOCKED',
+                reason=str(spec.get('start_conclusion') or 'BLOCKED_SOURCE_EVIDENCE'),
+                entry='query_service',
+                evidence='VERIFIED_ADAPTER' if available else 'BLOCKED_SOURCE_EVIDENCE',
+                executable=available, prepare_allowed=False,
+                note=notes.get(operation, '') if available else '个人课表、考试、成绩生产来源未取得；未选择能力时不会读取。',
                 extra=(('sensitive', bool(spec.get('sensitive'))),
                        ('blocked_scope', list(spec.get('blocked_scope') or []))),
             ))
@@ -333,6 +343,16 @@ def _module_entries(providers: Providers, env) -> tuple[list[Registration], list
                 evidence='NO_PROVIDER', executable=False, prepare_allowed=False,
                 note='4.1 能力报告不可用；未选择能力时不会读取，也不产生空成功。',
             ))
+    # Campus-life reads (news, electricity, network, card, cloud drive): a
+    # facade-only service, read-only; recharge/payment/loss report never route here.
+    from .. import life
+    for operation, spec in life.OPERATIONS.items():
+        entries.append(Registration(
+            service_id=life.SERVICE, operation=operation, kind='READ', owner='3.2',
+            adapter_version=life.VERSION, state='AVAILABLE', reason='VERIFIED_ADAPTER',
+            entry='query_service', evidence='VERIFIED_ADAPTER', executable=True,
+            prepare_allowed=False, note=spec['title'] + '；只读。',
+        ))
     # 3.3/4.5 media: registration and model transport are host APIs.  6.1 exposes
     # no public entry for preparation, so it is not advertised as executable;
     # the model image transport is blocked because the protocol registry is empty.

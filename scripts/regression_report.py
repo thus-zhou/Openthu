@@ -61,6 +61,7 @@ MARKER_DEFINITION_SUFFIX = "tests/security_regression/marker_set.json"
 # ``unmapped``, which the report shows instead of silently hiding it.
 MODULE_BY_FILE = {
     "tests/test_academics.py": "4.1",
+    "tests/test_academics_registrar.py": "4.1",
     "tests/test_action_framework.py": "4.4",
     "tests/test_actions.py": "4.4",
     "tests/test_auth_navigation.py": "3.1",
@@ -72,6 +73,10 @@ MODULE_BY_FILE = {
     "tests/test_batch8_integration.py": "batch-8",
     "tests/test_calendar_export.py": "5.4",
     "tests/test_campus.py": "3.1",
+    "tests/test_keepalive.py": "3.1",
+    "tests/test_external.py": "3.1",
+    "tests/test_netguard.py": "3.1",
+    "tests/test_mcp_compat.py": "3.1",
     "tests/test_cli.py": "6.1",
     "tests/test_configuration.py": "2.1",
     "tests/test_dev_diagnostics.py": "2.1",
@@ -84,6 +89,7 @@ MODULE_BY_FILE = {
     "tests/test_facade_failure_envelopes.py": "7.3",
     "tests/test_gateway_bridge.py": "3.1",
     "tests/test_learn_read.py": "3.1",
+    "tests/test_life.py": "3.2",
     "tests/test_library.py": "4.3",
     "tests/test_library_actions.py": "5.1",
     "tests/test_library_contracts.py": "4.3",

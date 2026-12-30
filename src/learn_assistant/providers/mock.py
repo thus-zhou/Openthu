@@ -20,7 +20,7 @@ class MockProvider:
         self._courses = [
             Course(
                 id="course-geology",
-                name="工程地质",
+                name="示例课程",
                 semester="2026-2027-1",
                 teacher="示例教师",
             ),
@@ -32,7 +32,7 @@ class MockProvider:
             ),
             Course(
                 id="course-history",
-                name="工程地质",
+                name="示例课程",
                 semester="2025-2026-2",
                 teacher="历史教师",
             ),
@@ -41,11 +41,11 @@ class MockProvider:
             Assignment(
                 id="assignment-geology-1",
                 course_id="course-geology",
-                course_name="工程地质",
-                title="边坡稳定性分析",
+                course_name="示例课程",
+                title="示例作业分析",
                 deadline="2026-09-20T23:59:00+08:00",
                 status="未提交",
-                instructions="提交边坡稳定性分析报告，要求 PDF 格式。",
+                instructions="提交示例作业分析报告，要求 PDF 格式。",
                 allowed_extensions=(".pdf",),
                 max_bytes=20 * 1024 * 1024,
                 allow_multiple_files=False,
@@ -66,9 +66,9 @@ class MockProvider:
             CourseFile(
                 id="file-geology-intro",
                 course_id="course-geology",
-                course_name="工程地质",
-                name="工程地质绪论.pdf",
-                relative_path="课件/工程地质绪论.pdf",
+                course_name="示例课程",
+                name="示例课程绪论.pdf",
+                relative_path="课件/示例课程绪论.pdf",
                 size=33,
                 mime_type="application/pdf",
                 uploaded_at="2026-09-01T09:00:00+08:00",
@@ -76,9 +76,9 @@ class MockProvider:
             CourseFile(
                 id="file-geology-homework",
                 course_id="course-geology",
-                course_name="工程地质",
-                name="作业要求-边坡分析.pdf",
-                relative_path="作业/作业要求-边坡分析.pdf",
+                course_name="示例课程",
+                name="作业要求-示例作业.pdf",
+                relative_path="作业/作业要求-示例作业.pdf",
                 size=33,
                 mime_type="application/pdf",
                 uploaded_at="2026-09-03T10:00:00+08:00",
@@ -108,7 +108,7 @@ class MockProvider:
                 CourseFile(
                     id="file-login-html",
                     course_id="course-geology",
-                    course_name="工程地质",
+                    course_name="示例课程",
                     name="伪装下载结果.pdf",
                     relative_path="错误/伪装下载结果.pdf",
                     size=len(html),

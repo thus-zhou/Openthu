@@ -71,6 +71,11 @@ def _parser() -> argparse.ArgumentParser:
     agenda.add_argument('--overwrite', action='store_true')
     agenda.add_argument('--allow-partial', action='store_true')
 
+    keep = commands.add_parser('keepalive', help='用已存会话访问 info、网络学堂一次（加 --relogin 才会在掉线时自动重登）')
+    keep.add_argument('--notify', action='store_true', help='站点从已登录变为需登录时弹出桌面通知')
+    keep.add_argument('--relogin', action='store_true',
+                      help='info/网络学堂掉线时用本机凭据重登一次；有次数上限，遇二次验证即停')
+
     dashboard = commands.add_parser('dashboard', help='启动本地只读看板（6.2 提供）')
     dashboard.add_argument('--host', default='127.0.0.1')
     dashboard.add_argument('--port', type=int, default=0)
@@ -151,6 +156,9 @@ def _run(operation: str, args, assistant: CampusAssistant):
                                       parameters=parameters)
     if operation == 'dashboard':
         return _dashboard(args, assistant)
+    if operation == 'keepalive':
+        from .keepalive import keepalive
+        return keepalive(assistant, notify=args.notify, relogin=args.relogin)
     raise CampusError('UNKNOWN_COMMAND')
 
 

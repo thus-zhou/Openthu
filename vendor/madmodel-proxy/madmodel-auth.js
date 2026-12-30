@@ -368,7 +368,10 @@ async function requestWithRedirects(options, jar, maxRedirects = 16) {
         err.code = 'TOO_MANY_REDIRECTS';
         throw err;
       }
-      const next = resolveUrl(url, redirect);
+      let next = resolveUrl(url, redirect);
+      // Optional caller hook (Openthu gateway): an http campus redirect is
+      // mapped into the WebVPN tunnel before the https-only check runs.
+      if (typeof options.rewriteRedirect === 'function') next = options.rewriteRedirect(next) || next;
       if (!isAllowedRedirect(next)) {
         // 首跳目标(即请求发起的域)必然合法;此处拒绝的是链中被带偏的后续跳
         if (hops === 0) throw new Error(`重定向目标非清华域: ${redactUrl(next)}`);

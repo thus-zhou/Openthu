@@ -364,7 +364,9 @@ def normalize_course(row, *, source_id, semester_id, observed_at,
 
 
 def _uid_key(record):
-    for key in UID_FIELDS.values():
+    # A record's own identity wins over the course it merely links to: a grade
+    # carries both ``grade_uid`` and a possibly empty ``course_uid``.
+    for key in sorted(UID_FIELDS.values(), key=lambda key: key == 'course_uid'):
         if key in record:
             return key
     return None

@@ -63,7 +63,7 @@ def test_manual_handoff_pins_committed_code_and_has_no_dispatch(tmp_path):
     commit=git('rev-parse','HEAD')
     result=subprocess.run([sys.executable,str(tmp_path/'scripts/handoff.py'),'T1','--to','codex'],cwd=tmp_path,capture_output=True,text=True)
     assert result.returncode==0
-    checkpoint=json.loads((tmp_path/'handoffs/T1.json').read_text())
+    checkpoint=json.loads((tmp_path/'handoffs/T1.json').read_text(encoding='utf-8'))
     assert checkpoint['code_commit']==commit
     assert checkpoint['next_owner']=='codex' and checkpoint['dispatch']=='manual'
     assert git('rev-parse','HEAD')==commit

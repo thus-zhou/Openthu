@@ -75,12 +75,14 @@ class LearnReadProvider(WebProvider):
     def semesters(self):
         data=self._json(self._request('GET','/b/wlxt/kc/v_wlkc_xs_xktjb_coassb/queryxnxq'),'semesters')
         if not isinstance(data,list):raise InterfaceDriftError('SEMESTERS_SHAPE_CHANGED')
-        current=self._current_semester();seen=set();items=[]
+        current,dates=self.semester_dates();seen=set();items=[]
         for value in data:
             if value is None:continue # Explicit upstream v4.2.6 compatibility.
             identifier(value)
             if value in seen:self.warn('DUPLICATE_SEMESTERS',False);continue
-            seen.add(value);items.append({'id':value,'current':value==current})
+            # Official start/end dates exist only for the current and next
+            # semesters; other rows stay id-only instead of guessed.
+            seen.add(value);items.append({'id':value,'current':value==current,**dates.get(value,{})})
         return items
     def courses_for(self,parameters):
         semester=parameters.get('semester')

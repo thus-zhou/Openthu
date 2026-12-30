@@ -37,7 +37,7 @@ def test_download_writes_file_and_manifest(tmp_path):
     assert result["ok"] is True
     assert result["selected_count"] == 1
     assert result["downloaded"][0]["status"] == "downloaded"
-    target = tmp_path / "downloads" / "课件" / "工程地质绪论.pdf"
+    target = tmp_path / "downloads" / "课件" / "示例课程绪论.pdf"
     assert target.read_bytes().startswith(b"%PDF")
     manifest = tmp_path / "downloads" / ".learn-assistant-downloads.jsonl"
     assert manifest.exists()
@@ -100,7 +100,7 @@ def test_download_uses_inferred_extension_for_target(tmp_path):
         CourseFile(
             id="file-without-extension",
             course_id="course-geology",
-            course_name="工程地质",
+            course_name="示例课程",
             name="无后缀",
             relative_path="课件/无后缀",
             size=4,
@@ -120,7 +120,7 @@ def test_download_uses_inferred_extension_for_target(tmp_path):
 
 
 def test_prepare_submission_only_creates_local_confirmation_summary(tmp_path):
-    report = tmp_path / "边坡分析.pdf"
+    report = tmp_path / "示例作业.pdf"
     report.write_bytes(b"%PDF-1.4 mock report")
     assistant = LearnAssistant(MockProvider(), system_data_root=tmp_path / "system")
     result = assistant.prepare_submission(
@@ -132,7 +132,7 @@ def test_prepare_submission_only_creates_local_confirmation_summary(tmp_path):
     assert result["ready_for_manual_confirmation"] is True
     assert result["confirmation_required"] is True
     assert result["submit_supported"] is False
-    assert result["files"][0]["name"] == "边坡分析.pdf"
+    assert result["files"][0]["name"] == "示例作业.pdf"
     assert "path" not in result["files"][0]
     assert result["preview"] == f"submission-previews/{result['operation_id']}.json"
     assert str(report) not in json.dumps(result, ensure_ascii=False)

@@ -491,13 +491,13 @@ def validate_tasks_and_readiness() -> tuple[int, int]:
             check(not missing_sources,
                   f"adapter-readiness: sources without a module conclusion: {missing_sources}")
             by_module = {row.get("module"): row for row in rows if isinstance(row, dict)}
-            for mid in ("4.1", "4.5", "5.1", "5.3"):
+            for mid in ("4.5", "5.1", "5.3"):
                 check(by_module.get(mid, {}).get("start_conclusion") == "BLOCKED_SOURCE_EVIDENCE",
                       f"adapter-readiness: {mid} must remain blocked on source evidence")
             for mid in ("3.2", "3.3", "6.2"):
                 check(by_module.get(mid, {}).get("start_conclusion") == "CONTRACT_READY",
                       f"adapter-readiness: {mid} must be contract-ready")
-            for mid in ("4.2", "4.3", "4.4", "5.2", "5.4", "6.1"):
+            for mid in ("4.1", "4.2", "4.3", "4.4", "5.2", "5.4", "6.1"):
                 check(by_module.get(mid, {}).get("start_conclusion") == "CONTRACT_READY_WITH_LIMITS",
                       f"adapter-readiness: {mid} must be contract-ready with limits")
     return task_count, readiness_count

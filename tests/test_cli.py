@@ -49,9 +49,9 @@ def test_help_keeps_the_legacy_commands_and_lists_the_new_ones(tmp_path):
     result = cli(tmp_path, '--help')
     assert result.returncode == 0
     for command in ('services', 'discover', 'login', 'read', 'courses', 'model',
-                    'describe', 'health', 'query', 'agenda', 'dashboard'):
+                    'describe', 'health', 'query', 'agenda', 'keepalive', 'dashboard'):
         assert command in result.stdout
-    assert '{services,discover,login,read,courses,model,describe,health,query,agenda,dashboard}' \
+    assert '{services,discover,login,read,courses,model,describe,health,query,agenda,keepalive,dashboard}' \
         in result.stdout
 
 
