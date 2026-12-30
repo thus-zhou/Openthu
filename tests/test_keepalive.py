@@ -121,3 +121,34 @@ def test_login_that_does_not_bring_sites_back_is_reported(tmp_path):
     shown, fake = [], ReloginAssistant(login_fixes=False)
     result = relogin_pass(fake, tmp_path, shown)
     assert result['relogin']['last']['result'] == 'STILL_SIGNED_OUT' and len(shown) == 1
+
+
+def test_a_plain_pass_keeps_the_stop_and_the_login_budget(tmp_path):
+    shown, fake = [], ReloginAssistant(login_error='BAD_CREDENTIALS')
+    before = relogin_pass(fake, tmp_path, shown)['relogin']
+    assert ka.keepalive(fake, directory=tmp_path)['relogin'] == before
+    relogin_pass(fake, tmp_path, shown, T0 + timedelta(minutes=10))
+    assert fake.logins == 1
+
+
+def test_an_unreachable_network_does_not_lift_the_stop(tmp_path, monkeypatch):
+    shown, fake = [], ReloginAssistant(login_error='BAD_CREDENTIALS')
+    relogin_pass(fake, tmp_path, shown)
+
+    def offline(*args, **kwargs):
+        raise CampusError('NETWORK_TIMEOUT')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fake, 'bridge', offline)
+        patch.setattr(fake, 'call', offline)
+        during = relogin_pass(fake, tmp_path, shown, T0 + timedelta(minutes=10))
+        assert during['relogin']['blocked'] == 'BAD_CREDENTIALS'
+    relogin_pass(fake, tmp_path, shown, T0 + timedelta(minutes=20))
+    assert fake.logins == 1 and len(shown) == 1
+
+
+def test_a_login_that_keeps_failing_to_restore_is_notified_once(tmp_path):
+    shown, fake = [], ReloginAssistant(login_fixes=False)
+    for n in range(3):
+        relogin_pass(fake, tmp_path, shown, T0 + timedelta(minutes=10 * n))
+    assert fake.logins == 3 and len(shown) == 1

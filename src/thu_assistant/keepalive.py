@@ -150,8 +150,11 @@ def _relogin(assistant, current: dict, previous: dict | None, now: datetime) -> 
               'notified': old.get('notified'), 'last': old.get('last')}
     lost = _signed_out(current)
     if not lost:
-        # Signed in again (by this job or by hand): lift any stop.
-        record.update(blocked=None, notified=None)
+        # Only a proven sign-in (by this job or by hand) lifts a stop.  A pass
+        # that could not reach the sites says nothing about the password.
+        states = {row.get('id'): row.get('state') for row in current['targets']}
+        if all(states.get(site) in SIGNED_IN for site in RELOGIN_SITES):
+            record.update(blocked=None, notified=None)
         return record, None
     if record['blocked']:
         return record, None
@@ -178,6 +181,9 @@ def _relogin(assistant, current: dict, previous: dict | None, now: datetime) -> 
     record['last'] = {'at': record['attempts'][-1], 'result': 'RESTORED' if not still else 'STILL_SIGNED_OUT',
                       'sites': lost}
     if still:
+        if record['notified'] == 'STILL_SIGNED_OUT':
+            return record, None
+        record['notified'] = 'STILL_SIGNED_OUT'
         return record, '自动重登后 ' + '、'.join(NAMES.get(s, s) for s in still) + ' 仍未登录。'
     return record, None
 
@@ -192,6 +198,9 @@ def keepalive(assistant, *, directory: Path | None = None, notify: bool = False,
     if relogin:
         now = clock() if clock else datetime.now().astimezone()
         current['relogin'], message = _relogin(assistant, current, previous, now)
+    elif (previous or {}).get('relogin'):
+        # A plain pass must not forget the login budget or a stop.
+        current['relogin'] = previous['relogin']
     lost = newly_signed_out(previous, current)
     current['newly_signed_out'] = lost
     save_status(directory, current)
