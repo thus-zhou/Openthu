@@ -250,3 +250,20 @@ def test_transport_errors_keep_only_a_code():
         registrar.RegistrarTransport(Owner())._page(registrar.TIMETABLE)
     assert caught.value.code == 'ACADEMICS_SOURCE_UNAVAILABLE'
     assert 'ticket' not in str(caught.value.as_error())
+
+
+def test_one_course_twice_in_a_cell_keeps_both_halves_apart():
+    markup = ('<p>一级课表</p><script>\n'
+              + _entry('a1_5', '王老师', '任选', '前八周', '六教6A101', '1000000001;00000001', '示例课程甲')
+              + _entry('a1_5', '王老师', '任选', '后八周', '六教6A202', '1000000001;00000001', '示例课程甲')
+              + '</script>')
+
+    class Transport(FakeTransport):
+        def read(self, capability, parameters):
+            return {**super().read(capability, parameters),
+                    'pages': [{'number': 1, 'rows': parse_timetable(markup, SEMESTER)}]}
+
+    result = production_query(None, 'timetable', {}, transport=Transport())
+    assert {row['week_text']: row['location'] for row in result['items']} == {
+        '前八周': '六教6A101', '后八周': '六教6A202'}
+    assert 'SOURCE_RECORD_CONFLICT' not in result['warnings']

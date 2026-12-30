@@ -19,7 +19,9 @@ leaves this module: rows carry the fields the academics models need.
 """
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, timedelta
+import hashlib
 import html as html_lib
 import re
 
@@ -160,6 +162,12 @@ def parse_timetable(markup: str, semester_id: str, teaching_weeks: int = TEACHIN
             'period_times': {'start': start, 'end': end, 'source': 'TSINGHUA_PERIOD_TABLE'},
             'parse_warnings': warnings,
         })
+    # One course may fill a cell twice (first and second half in different
+    # rooms).  Those entries need their own ids, or they collide downstream.
+    repeated = {key for key, count in Counter(row['entry_id'] for row in rows).items() if count > 1}
+    for row in rows:
+        if row['entry_id'] in repeated:
+            row['entry_id'] += ':' + hashlib.sha256((row['week_text'] or '').encode('utf-8')).hexdigest()[:8]
     return rows
 
 
