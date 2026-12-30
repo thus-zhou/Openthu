@@ -136,13 +136,14 @@ def find_node(source=os.environ):
     found = shutil.which("node", path=source.get("PATH") or source.get("Path"))
     if found or os.name != "nt":
         return found or "node"
-    folders = [source.get("NVM_SYMLINK"), "C:\\nvm4w\\nodejs", source.get("ProgramFiles") and Path(source["ProgramFiles"]) / "nodejs",
-               source.get("LOCALAPPDATA") and Path(source["LOCALAPPDATA"]) / "Programs" / "nodejs",
-               source.get("APPDATA") and Path(source["APPDATA"]) / "nvm" / "current"]
+    folders = [source.get("NVM_SYMLINK"), "C:\\nvm4w\\nodejs",
+               source.get("ProgramFiles") and os.path.join(source["ProgramFiles"], "nodejs"),
+               source.get("LOCALAPPDATA") and os.path.join(source["LOCALAPPDATA"], "Programs", "nodejs"),
+               source.get("APPDATA") and os.path.join(source["APPDATA"], "nvm", "current")]
     for folder in filter(None, folders):
-        candidate = Path(folder) / "node.exe"
-        if candidate.is_file():
-            return str(candidate)
+        candidate = os.path.join(folder, "node.exe")
+        if os.path.isfile(candidate):
+            return candidate
     return "node"
 
 

@@ -61,6 +61,6 @@ def test_node_is_found_outside_path_for_desktop_agents(tmp_path, monkeypatch):
     monkeypatch.setattr(gateway_client.shutil, 'which', lambda name, path=None: None)
     installed = tmp_path / 'nodejs' / 'node.exe'
     # Only the test folder counts as installed, whatever this machine has.
-    monkeypatch.setattr(gateway_client.Path, 'is_file', lambda self: self == installed)
+    monkeypatch.setattr(gateway_client.os.path, 'isfile', lambda path: str(path) == str(installed))
     assert gateway_client.find_node({'ProgramFiles': str(tmp_path)}) == str(installed)
     assert gateway_client.find_node({}) == 'node'
