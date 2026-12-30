@@ -277,16 +277,26 @@ def query(owner, operation, parameters=None):
                                                 'daily_limit_yuan', 'single_limit_yuan', 'valid_until')}
         return _result('card_balance', 'https://card.tsinghua.edu.cn/', [], data=data)
     if operation == 'card_transactions':
-        end = parameters.get('end') or date.today().isoformat()
-        start = parameters.get('start') or (date.fromisoformat(end) - timedelta(days=30)).isoformat()
+        try:
+            last = date.fromisoformat(parameters.get('end') or date.today().isoformat())
+            first = (date.fromisoformat(parameters['start']) if parameters.get('start')
+                     else last - timedelta(days=30))
+        except (ValueError, OverflowError):
+            raise CampusError('INVALID_ARGUMENTS') from None
+        if not 0 <= (last - first).days <= 366:
+            raise CampusError('CARD_INVALID_RANGE')
+        start, end = first.isoformat(), last.isoformat()
         card = owner.bridge('card', operation='transactions', start=start, end=end)
         rows = [row for row in card.get('items') or () if isinstance(row, dict)]
         rows.sort(key=lambda row: str(row.get('time') or ''), reverse=True)
         limit = parameters.get('limit', 100)
+        # The card system may hold more records than it returned.
+        reported = card.get('total')
+        total = max(len(rows), reported) if type(reported) is int else len(rows)
         result = _result('card_transactions', 'https://card.tsinghua.edu.cn/', rows[:limit],
-                         data={'start': start, 'end': end, 'total': len(rows)},
-                         warnings=['RESULT_LIMIT_REACHED'] if len(rows) > limit else [],
-                         complete=len(rows) <= limit)
+                         data={'start': start, 'end': end, 'total': total},
+                         warnings=['RESULT_LIMIT_REACHED'] if total > len(rows[:limit]) else [],
+                         complete=total <= len(rows[:limit]))
         return result
     if operation == 'cloud_libraries':
         items = parse_cloud_repos(_page(owner, url=CLOUD_REPOS_URL).get('data'))

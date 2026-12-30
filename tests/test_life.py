@@ -68,6 +68,9 @@ def test_unexpected_pages_are_shape_changes(parser, value):
     ('news', {'column': 'secret'}),
     ('news', {'limit': 0}),
     ('card_transactions', {'start': '2026/12/01'}),
+    ('card_transactions', {'end': '2026-02-30'}),
+    ('card_transactions', {'start': '2026-13-01', 'end': '2026-12-01'}),
+    ('card_transactions', {'start': '2026-12-02', 'end': '2026-12-01'}),
     ('cloud_files', {}),
     ('cloud_files', {'library_id': '../etc'}),
     ('recharge', {}),
@@ -94,6 +97,13 @@ def test_card_transactions_are_limited_and_newest_first():
     assert [row['id'] for row in result['items']] == ['5', '4']
     assert result['complete'] is False and 'RESULT_LIMIT_REACHED' in result['warnings']
     assert owner.calls == [('card', {'operation': 'transactions', 'start': '2026-12-01', 'end': '2026-12-10'})]
+
+
+def test_card_transactions_the_card_system_withheld_are_not_called_complete():
+    owner = Owner({'card': {'status': 'CARD_READ_VERIFIED', 'items': [{'id': '1'}], 'total': 50}})
+    result = life.query(owner, 'card_transactions', {'start': '2026-12-01', 'end': '2026-12-10'})
+    assert result['data']['total'] == 50
+    assert result['complete'] is False and 'RESULT_LIMIT_REACHED' in result['warnings']
 
 
 def test_card_balance_uses_only_the_read_command():
